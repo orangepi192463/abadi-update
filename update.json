@@ -1,6 +1,6 @@
 {
- "version": "1.0.25",
- "file": "update-v1.0.25-index.html",
- "sha": "88581d5fd341e55397d850475717e6508abcaa2ecedece2c0413b4f9806caf7d",
- "notes": "Versi 1.0.25: pembaruan otomatis lewat internet."
+ "version": "1.0.26",
+ "file": "update-v1.0.26-index.html",
+ "sha": "5436e1eb7e727432d7a25df183a2ebdde1d63519ceee7df5557be7ab647007cd",
+ "notes": "Versi 1.0.26: alamat update internet bawaan."
 }

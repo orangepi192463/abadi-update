@@ -3752,14 +3752,14 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='fb-
     await b.commit();toast('Impor selesai: '+n.toLocaleString('id-ID')+' data.')}catch(x){toast('Impor gagal: '+((x&&x.code)||'error'))}});
 
 /* ---------- Pembaruan aplikasi (OTA lewat Firebase / manual) ---------- */
-const APP_VERSION='1.0.25';
+const APP_VERSION='1.0.26';
 const verCmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0?1:-1}return 0};
 const verOf=t=>{const m=/const APP_VERSION='(\d+(?:\.\d+){0,3})'/.exec(t||'');return m?m[1]:''};
 const b64enc=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s)};
 const b64dec=b=>{const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u};
 async function gz(u8,mode){const cs=new (mode==='in'?CompressionStream:DecompressionStream)('gzip'),w=cs.writable.getWriter();w.write(u8);w.close();return new Uint8Array(await new Response(cs.readable).arrayBuffer())}
 async function sha256hex(u8){const h=new Uint8Array(await crypto.subtle.digest('SHA-256',u8));return Array.from(h).map(x=>x.toString(16).padStart(2,'0')).join('')}
-const UPDATE_URL='';
+const UPDATE_URL='https://raw.githubusercontent.com/orangepi192463/abadi-update/main';
 const upBase=()=>{let v='';try{v=localStorage.getItem('tokoku-upurl')||''}catch(e){}return (v||UPDATE_URL||'').replace(/\/+$/,'')};
 async function upWeb(){const b=upBase();if(!b)return null;try{const r=await fetch(b+'/update.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return null;const j=await r.json();if(!j||!j.version||!j.file||!/^[\w.\-]+$/.test(j.file))return null;return Object.assign({web:true,base:b},j)}catch(e){return null}}
 let upPending=null;
