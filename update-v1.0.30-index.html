@@ -497,7 +497,7 @@ select.field{font-family:var(--f-body);text-align:left;width:190px;max-width:55%
     <div id="k-konsumen" hidden><div class="panel"><div id="kk-sum" class="muted" style="margin-bottom:8px"></div><div id="kk-list"></div></div></div>
     <div id="k-kredit" hidden><div id="kr-main"><div class="panel"><div id="kr-sum" class="muted" style="margin-bottom:8px"></div><div class="list" id="kr-list"></div><div id="kr-lunas"></div></div></div><div id="kr-detail" hidden></div></div>
     <div id="k-pesanan" hidden>
-        <div class="bar"><div class="seg2" id="ofilters"><button data-act="ofilter" data-v="aktif">Aktif</button><button data-act="ofilter" data-v="selesai">Selesai</button><button data-act="ofilter" data-v="batal">Batal</button><button data-act="ofilter" data-v="semua">Semua</button></div><button class="btn main" data-act="onew">Pesanan baru</button></div>
+        <div class="bar"><div class="seg2" id="ofilters"><button data-act="ofilter" data-v="aktif">Aktif</button><button data-act="ofilter" data-v="selesai">Selesai</button><button data-act="ofilter" data-v="batal">Batal</button><button data-act="ofilter" data-v="semua">Semua</button></div><button class="btn" data-act="oimg">Simpan gambar</button><button class="btn main" data-act="onew">Pesanan baru</button></div>
         <div class="panel" id="o-form" hidden>
           <div class="band" style="margin:-16px -16px 14px;border-radius:14px 14px 0 0"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 4l9 6.5"/><path d="M5 10v9h14v-9"/><path d="M10 19v-5h4v5"/></svg> <span id="o-ttl">Pesanan Baru</span></span></div>
           <div class="form" id="of-g1">
@@ -794,7 +794,7 @@ function inPeriod(t){
 
 /* ---------- navigasi ---------- */
 const EMP_TABS=['home','kasir','barang','uang','akun','ongkir','kalk'],RO_TABS=['home','kalk'];
-const RO_OK=['fbmenu','fblogout','rstruk','hmimg','setmode','agimg','agview','agback','agtab','postruk','posave','poedit','poreset','tab','navmore','hm','hmnow','kt','kp','kspin','kreset','kview','brset','brmv','osort','osortset','brreset','hd','theme','settheme','closemodal','role','setrole','pinok'];
+const RO_OK=['fbmenu','fblogout','oimg','rstruk','hmimg','setmode','agimg','agview','agback','agtab','postruk','posave','poedit','poreset','tab','navmore','hm','hmnow','kt','kp','kspin','kreset','kview','brset','brmv','osort','osortset','brreset','hd','theme','settheme','closemodal','role','setrole','pinok'];
 const ROLES=[['pemilik','Pemilik','Akses semua menu, termasuk hapus dan pengaturan.'],['owner','Owner','Hanya membaca menu Home (rekap). Tidak bisa mengubah data.'],['karyawan','Karyawan','Input Kasir dan Pesanan, stok masuk/keluar, serta kas kecil dan kas penjualan. Tidak bisa menghapus.']];
 const roleName=()=>(ROLES.find(r=>r[0]===st.role)||ROLES[2])[1];
 function setRole(r,save){if(!ROLES.some(x=>x[0]===r))r='karyawan';st.role=r;st.owner=r==='pemilik';st.ro=r==='owner';st.conf=null;st.kdelmode=false;st.saldoEdit=false;if(save){try{localStorage.setItem('tokoku-role',r)}catch(e){}}}
@@ -2748,8 +2748,8 @@ function inlineStyles(src,dst){
   dst.setAttribute('style',t);
   const a=src.children,b=dst.children;for(let i=0;i<a.length&&i<b.length;i++)inlineStyles(a[i],b[i]);
 }
-async function saveCardImage(hid){
-  const cell=document.querySelector('#hm-board .hm-c[data-hid="'+hid+'"]'),src=cell&&cell.querySelector('.panel');if(!src){toast('Kartu tidak ditemukan.');return}
+async function saveCardImage(hid,opt){
+  opt=opt||{};const cell=document.querySelector('#hm-board .hm-c[data-hid="'+hid+'"]'),src=opt.src||(cell&&cell.querySelector('.panel'));if(!src){toast('Kartu tidak ditemukan.');return}
   let w=Math.max(src.scrollWidth,src.offsetWidth);src.querySelectorAll('*').forEach(n=>{const o=n.scrollWidth-n.clientWidth;if(o>0&&getComputedStyle(n).overflowX!=='visible')w=Math.max(w,src.offsetWidth+o)});const pad=14,bg=getComputedStyle(document.body).backgroundColor;
   const clone=src.cloneNode(true);inlineStyles(src,clone);
   clone.querySelectorAll('[data-noimg]').forEach(n=>n.remove());
@@ -2762,6 +2762,7 @@ async function saveCardImage(hid){
   const ts=new Date().toLocaleString('id-ID',{day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'});
   const wrap=document.createElement('div');wrap.setAttribute('xmlns','http://www.w3.org/1999/xhtml');
   wrap.style.cssText='background:'+bg+';padding:'+pad+'px;width:'+(w+pad*2)+'px;box-sizing:border-box;font-family:Arial,Helvetica,sans-serif';
+  if(opt.title){const tt=document.createElement('div');tt.style.cssText='font:700 20px Arial,Helvetica,sans-serif;margin:0 2px 10px;color:'+getComputedStyle(document.body).color;tt.textContent=opt.title;wrap.appendChild(tt)}
   wrap.appendChild(clone);
   const ft=document.createElement('div');ft.style.cssText='font:12px Arial,Helvetica,sans-serif;color:'+getComputedStyle(document.body).color+';opacity:.6;margin-top:8px;text-align:right';
   const host=document.createElement('div');host.style.cssText='position:fixed;left:-20000px;top:0';host.appendChild(wrap);document.body.appendChild(host);
@@ -2771,7 +2772,7 @@ async function saveCardImage(hid){
     const img=new Image();await new Promise((ok,no2)=>{img.onload=ok;img.onerror=no2;img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)});
     const c=document.createElement('canvas');c.width=Math.round(W*sc);c.height=Math.round(H*sc);const x=c.getContext('2d');x.fillStyle=bg;x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
     const blob=await new Promise((ok,no2)=>c.toBlob(b=>b?ok(b):no2(new Error('blob')),'image/png'));
-    const fname=(HM_IMG[hid]||'Home')+'-'+ymd(Date.now())+'.png';
+    const fname=(opt.name||HM_IMG[hid]||'Home')+'-'+ymd(Date.now())+'.png';
     if(dl){await dl.save({filename:fname,data:blob});toast('Gambar disimpan')}
     else{const u=URL.createObjectURL(blob),ov=document.createElement('div');ov.className='modal';ov.style.zIndex=90;
       ov.innerHTML='<div class="receipt" style="width:min(900px,100%);font-family:var(--f-body);max-height:92vh;overflow:auto"><div class="c" style="margin-bottom:8px">Tekan lama pada gambar lalu pilih Simpan, atau screenshot layar ini.</div><img id="hm-img-out" src="'+u+'" alt="'+esc(fname)+'" style="width:100%;display:block;border:1px solid var(--line)"><div class="acts"><button class="btn main">Tutup</button></div></div>';
@@ -2934,7 +2935,7 @@ function renderOrders(){
     return '<div class="ord"><div class="row2" style="border:0;padding-bottom:4px"><div><div class="n">'+esc(o.custName||'Tanpa nama')+'<span class="tag '+stt[1]+'">'+stt[0]+'</span>'+flag+'</div>'
       +'<div class="m">'+esc(o.items.map(i=>i.name+' ×'+i.qty.toLocaleString('id-ID')).join(', '))+'<br>'+(o.dueDate?'Ambil atau kirim '+fmtDate(new Date(o.dueDate+'T12:00:00').getTime())+' · ':'')+docNo('PS',o)+(o.phone?' · '+esc(o.phone):'')+(o.ship?'<br>'+esc(shipText(o))+(o.ongkir?' · ongkir '+fmt(o.ongkir):''):'')+(o.note?'<br>'+esc(o.note):'')+(oActive(o)&&(o.pick||[]).length?'<br><b>Sudah diambil:</b> '+esc(o.items.map((i,k)=>[i,remQ(o)[k]]).filter(x=>x[1]<x[0].qty).map(x=>x[0].name+' ×'+(x[0].qty-x[1]).toLocaleString('id-ID')).join(', '))+'<br><b>Belum diambil:</b> '+(esc(o.items.map((i,k)=>[i,remQ(o)[k]]).filter(x=>x[1]>0).map(x=>x[0].name+' ×'+x[1].toLocaleString('id-ID')).join(', '))||'-'):'')+(oActive(o)&&o.org==='Kantor'&&o.reqStatus==='ditolak'?'<br><b>Request ditolak'+(o.reqReason?': '+esc(o.reqReason):'')+'</b> · pilih sumber barang lain':'')+'</div></div>'
       +'<div class="a" style="flex-direction:column;align-items:flex-end;gap:2px"><span class="amt">'+fmt(o.total)+'</span><span class="m">'+(o.status==='selesai'?'Dibayar '+fmt(Math.max(0,(o.total||0)-owed))+' · sisa '+fmt(owed):'Dibayar '+fmt(ordPaid(o))+' · sisa '+fmt(Math.max(0,(o.total||0)-ordPaid(o))))+'</span></div></div>'
-      +(acts?'<div class="inl">'+acts+'</div>':'')+'</div>';
+      +(acts?'<div class="inl" data-noimg="1">'+acts+'</div>':'')+'</div>';
   }).join(''):'<div class="empty"><b>Belum ada pesanan</b>'+(st.of==='aktif'?'Tekan Pesanan baru untuk mencatat pesanan konsumen.':'Tidak ada pesanan pada tampilan ini.')+'</div>';
 }
 async function saveCartOrder(){
@@ -3364,6 +3365,7 @@ document.addEventListener('click',async e=>{
     case 'rkreset':{const k=st.rk;if(!k)break;const o=JSON.parse(JSON.stringify(rkOv()));if(o[k.b]){delete o[k.b][k.f];if(!Object.keys(o[k.b]).length)delete o[k.b]}
       closeModal();if(await run(()=>put('config','rekap',{o,t:Date.now()}),'Gagal menyimpan.'))toast('Dikembalikan ke nilai otomatis');break}
     case 'hmimg':{await saveCardImage(el.dataset.hid);break}
+    case 'oimg':{const l=$('#o-list');if(!l||!l.querySelector('.ord')){toast('Belum ada pesanan untuk disimpan.');break}const nm={aktif:'Pesanan aktif',selesai:'Pesanan selesai',batal:'Pesanan batal',semua:'Semua pesanan'}[st.of]||'Pesanan';await saveCardImage('o-list',{src:l.parentElement,name:nm.replace(/ /g,'-'),title:nm+' \u00b7 '+branchName(st.branch)+' \u00b7 '+fmtDate(Date.now())});break}
     case 'bord':st.bord=!st.bord;renderHome();break;
     case 'hedit':st.hedit=!st.hedit;renderHome();break;
     case 'hreset':homeOrderSave(null);renderHome();toast('Urutan kartu dikembalikan');break;
@@ -3750,7 +3752,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='fb-
     await b.commit();toast('Impor selesai: '+n.toLocaleString('id-ID')+' data.')}catch(x){toast('Impor gagal: '+((x&&x.code)||'error'))}});
 
 /* ---------- Pembaruan aplikasi (OTA lewat Firebase / manual) ---------- */
-const APP_VERSION='1.0.29';
+const APP_VERSION='1.0.30';
 const verCmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0?1:-1}return 0};
 const verOf=t=>{const m=/const APP_VERSION='(\d+(?:\.\d+){0,3})'/.exec(t||'');return m?m[1]:''};
 const b64enc=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s)};

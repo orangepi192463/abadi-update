@@ -1,6 +1,6 @@
 {
- "version": "1.0.29",
- "file": "update-v1.0.29-index.html",
- "sha": "11a92989dff505dd514f8d7d6747f378bd96c43e64caeccb4580149f3d75eb75",
- "notes": "Versi 1.0.29: jendela Update terbaru tersedia, mulai ulang otomatis, dan jendela status sudah terupdate."
+ "version": "1.0.30",
+ "file": "update-v1.0.30-index.html",
+ "sha": "d0a75e776c9d84e36630e0110f0c8b440afe3ced7b3afe30c10ad624f488b0d8",
+ "notes": "Versi 1.0.30: tombol Simpan gambar di Kasir > Pesanan."
 }
