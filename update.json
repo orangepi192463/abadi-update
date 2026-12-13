@@ -1,6 +1,6 @@
 {
- "version": "1.0.28",
- "file": "update-v1.0.28-index.html",
- "sha": "31520382a8fd0881bf0e1ddd79c7e6a404930561aea601bfab847b1ed51cfe48",
- "notes": "Versi 1.0.28: menu Impor data lama dan Kembali ke versi bawaan dihapus; pengecekan update otomatis berkala."
+ "version": "1.0.29",
+ "file": "update-v1.0.29-index.html",
+ "sha": "11a92989dff505dd514f8d7d6747f378bd96c43e64caeccb4580149f3d75eb75",
+ "notes": "Versi 1.0.29: jendela Update terbaru tersedia, mulai ulang otomatis, dan jendela status sudah terupdate."
 }
