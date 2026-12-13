@@ -358,6 +358,8 @@ select.field{font-family:var(--f-body);text-align:left;width:190px;max-width:55%
   .cart .row{padding:3px 0}.cart .row.big{padding:6px 0}.cart .empty{padding:2px 6px}
   .cartbar,.scrim,.only-narrow{display:none!important}
 }
+.mx{position:sticky;top:0;float:right;z-index:6;width:34px;height:34px;margin:-10px -6px -24px 8px;padding:0;border:0;border-radius:9px;background:#d92d20;color:#fff;font:700 20px/1 Arial,sans-serif;cursor:pointer;display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.mx:hover{background:#b42318}.mx:focus-visible{outline:3px solid #fff;outline-offset:-3px}
 .modal{position:fixed;inset:0;z-index:70;display:grid;place-items:center;background:rgba(0,0,0,.5);padding:16px max(16px,env(safe-area-inset-right,0px)) 16px max(16px,env(safe-area-inset-left,0px))}
 .receipt{width:min(400px,100%);max-height:100%;overflow-y:auto;background:var(--paper);color:var(--paper-ink);border-radius:8px;padding:20px 18px;font-family:var(--f-mono);font-size:13px;box-shadow:0 12px 40px rgba(0,0,0,.35)}
 .receipt h3{font-family:var(--f-display);text-align:center;font-size:20px;margin:0}
@@ -767,7 +769,13 @@ function curMode(){let v='auto';try{v=localStorage.getItem('tokoku-mode')||'auto
 function applyMode(m){const r=document.documentElement;if(m==='light'||m==='dark')r.setAttribute('data-theme',m);else if(HOST_THEME)r.setAttribute('data-theme',HOST_THEME);else r.removeAttribute('data-theme')}
 applyMode(curMode());
 function openTheme(){const c=curAccent(),md=curMode();modal('<div class="receipt" role="dialog" aria-label="Tema" style="font-family:var(--f-body)"><h3>Tema</h3><div class="c">Pilihan ini tersimpan di perangkat ini saja.</div><hr><div class="seg2" role="group" aria-label="Mode tampilan" style="display:flex;margin-bottom:10px">'+[['auto','Otomatis'],['light','Terang'],['dark','Gelap']].map(x=>'<button data-act="setmode" data-v="'+x[0]+'" aria-pressed="'+(x[0]===md)+'" style="flex:1">'+x[1]+'</button>').join('')+'</div><div class="c" style="text-align:left;margin:0 0 6px">Warna aksen</div>'+THEMES.map(t=>'<button class="sw" data-act="settheme" data-v="'+t[0]+'" aria-pressed="'+(t[0]===c)+'"><i style="background:'+t[2]+'"></i>'+t[1]+'</button>').join('')+'<div class="acts"><button class="btn" data-act="closemodal">Tutup</button></div></div>')}
-function modal(html){const m=$('#modal');m.innerHTML=html;m.hidden=false}
+function addMx(m){const r=m&&m.firstElementChild;if(!r||!r.classList||!r.classList.contains('receipt')||r.querySelector(':scope>.mx'))return;
+  const b=document.createElement('button');b.type='button';b.className='mx';b.setAttribute('aria-label','Tutup');b.title='Tutup';b.textContent='\u2715';
+  if(m.id==='modal')b.setAttribute('data-act','closemodal');
+  else b.addEventListener('click',()=>{const c=[...m.querySelectorAll('button')].find(x=>x!==b);if(c)c.click();else m.remove()});
+  r.insertBefore(b,r.firstChild)}
+new MutationObserver(ms=>{for(const x of ms)x.addedNodes.forEach(n=>{if(n.nodeType===1&&n.classList.contains('modal'))addMx(n)})}).observe(document.body,{childList:true});
+function modal(html){const m=$('#modal');m.innerHTML=html;m.hidden=false;addMx(m)}
 function closeModal(){$('#modal').hidden=true;st.retur=null}
 async function run(fn,errMsg){try{await fn();return true}catch(e){toast(errMsg||'Gagal menyimpan. Coba lagi.');return false}finally{render()}}
 
@@ -1658,8 +1666,21 @@ function showDot(){
    +'<div class="c" style="margin:0 0 8px;text-align:left"><label><input id="dot-b" type="checkbox"'+((function(){try{return localStorage.getItem('tokoku-dotb')}catch(e){return ''}})()==='0'?'':' checked')+'> Tebalkan huruf (lebih jelas di printer 9 jarum seperti LX-300+/LX-310)</label></div>'
    +'<div id="dot-st" class="c" style="margin:0 0 8px;text-align:left">Tekan Cetak: file kecil akan diunduh. Buka file itu (klik di daftar unduhan Chrome), jendela cetak muncul otomatis, pilih Epson LX-310 atau LQ-310 lalu Print.</div>'
    +'<div id="dot-pre" style="background:#fff;color:#000;border:1px solid var(--line);padding:8px;overflow:auto;max-height:55vh;margin:0">'+dotAsli(s,tab)+'</div>'
-   +'<div class="acts"><button class="btn main" data-act="dotprn" data-v="asli">Cetak tampilan asli</button><button class="btn" data-act="dotback">Kembali</button></div></div>');
+   +(window.desktop&&window.desktop.print?'<div class="c" style="margin:8px 0;text-align:left"><label>Printer <select id="dot-pr" style="min-width:220px;max-width:100%"><option value="">Memuat daftar printer…</option></select></label></div>':'')
+   +'<div class="acts">'+(window.desktop&&window.desktop.print?'<button class="btn main" data-act="dotprn" data-v="asli" data-direct="1">Cetak langsung</button><button class="btn" data-act="dotprn" data-v="asli" data-direct="2">Cetak dengan jendela printer</button>':'<button class="btn main" data-act="dotprn" data-v="asli">Cetak tampilan asli</button>')+'<button class="btn" data-act="dotback">Kembali</button></div></div>');
+  if(window.desktop&&window.desktop.printers)dotPrnInit();
 }
+async function dotPrnInit(){const sel=$('#dot-pr');if(!sel)return;let l=[];try{l=await window.desktop.printers()}catch(e){}
+  let last='';try{last=localStorage.getItem('tokoku-dotpr')||''}catch(e){}
+  const pick=l.find(p=>p.name===last)||l.find(p=>/lx-?3\d\d/i.test(p.name))||l.find(p=>/epson/i.test(p.name))||l.find(p=>p.isDefault)||l[0];
+  sel.innerHTML=l.length?l.map(p=>'<option value="'+esc(p.name)+'"'+(pick&&p.name===pick.name?' selected':'')+'>'+esc(p.label)+(p.isDefault?' (utama)':'')+'</option>').join(''):'<option value="">Tidak ada printer terpasang di Windows</option>'}
+async function dotDirect(html,mode){const sel=$('#dot-pr'),dev=(sel&&sel.value)||'',stx=$('#dot-st');
+  if(mode==='1'&&!dev){toast('Pilih printer dulu. Pasang driver Epson di Windows kalau belum ada.');return}
+  try{if(dev)localStorage.setItem('tokoku-dotpr',dev)}catch(e){}
+  if(stx)stx.textContent='Mengirim ke printer…';
+  let r;try{r=await window.desktop.print({html:html.replace('setTimeout(function(){print()},500)',''),deviceName:mode==='1'?dev:'',widthIn:9.5,heightIn:11})}catch(e){r={ok:false,why:String(e&&e.message||e)}}
+  if(stx)stx.textContent=r&&r.ok?'Terkirim ke printer.':'Gagal mencetak'+(r&&r.why?': '+r.why:'')+'. Coba tombol "Cetak dengan jendela printer".';
+  toast(r&&r.ok?'Dokumen dikirim ke printer':'Gagal mencetak')}
 function receiptText(s){
   const L=['ABADI UTAMA GENTENG - '+branchName(st.branch),docNo('PJ',s)+' · '+dt(s.t,true)];
   if(s.custName)L.push('Pelanggan: '+s.custName);
@@ -3214,6 +3235,7 @@ document.addEventListener('click',async e=>{
       const bold=!($('#dot-b')&&!$('#dot-b').checked);try{localStorage.setItem('tokoku-dotb',bold?'1':'0')}catch(e){}
       const css='<style>'+(bold?'#wr,#wr *{color:#000!important;-webkit-text-stroke:0.5px #000;paint-order:stroke fill}':'')+'</style><style>#wr [style*="height:44px"],#wr [style*="height:52px"]{height:18px!important}#wr [style*="height:30px"]{height:10px!important}#wr [style*="line-height:1.7"]{line-height:1.45!important}#wr{line-height:1.2}</style>';
       const html=head.replace('</head>',css+'</head>')+body+'<scr'+'ipt>onload=function(){var w=document.getElementById("wr"),o=document.getElementById("ow"),h=w.offsetHeight||1,sx=851/720,sy=Math.max(0.6,Math.min(sx,('+Math.round(AH*96)+'+22)/h));w.style.transform="translate(0,"+(-12*sy)+"px) scale("+sx+","+sy+")";o.style.width=(720*sx)+"px";o.style.height=((h-22)*sy)+"px";setTimeout(function(){print()},500)}</scr'+'ipt></body></html>';
+      if(el.dataset.direct&&window.desktop&&window.desktop.print){await dotDirect(html,el.dataset.direct);break}
       try{if(dl){await dl.save({filename:'Cetak-'+no+(asli?'-asli':'')+'.html',data:new Blob([html],{type:'text/html'})});toast('File cetak diunduh. Buka file itu.')}else{toast('Simpan tidak tersedia di perangkat ini')}}catch(e){if(!(e&&e.code==='declined'))toast('Gagal membuat file cetak.')}
       break}
     case 'dotw':st.dotW=+el.dataset.v||80;showDot();break;
@@ -3752,7 +3774,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='fb-
     await b.commit();toast('Impor selesai: '+n.toLocaleString('id-ID')+' data.')}catch(x){toast('Impor gagal: '+((x&&x.code)||'error'))}});
 
 /* ---------- Pembaruan aplikasi (OTA lewat Firebase / manual) ---------- */
-const APP_VERSION='1.0.31';
+const APP_VERSION='1.0.33';
 const verCmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0?1:-1}return 0};
 const verOf=t=>{const m=/const APP_VERSION='(\d+(?:\.\d+){0,3})'/.exec(t||'');return m?m[1]:''};
 const b64enc=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s)};
