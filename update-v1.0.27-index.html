@@ -3736,9 +3736,7 @@ function fbMenu(){
    +'<div class="c">Versi aplikasi '+APP_VERSION+'</div><div class="acts">'
    +(window.desktop?'<button class="btn" data-act="upcheck">Cek pembaruan</button><button class="btn" data-act="upmanual">Pasang update dari berkas…</button>':'')
    +(own&&window.desktop?'<button class="btn" data-act="uppub">Bagikan update ke semua perangkat…</button><input type="file" id="up-pub" accept=".html,text/html" hidden>':'')
-   +(own?'<button class="btn" data-act="fbimp">Impor data lama (JSON)</button><input type="file" id="fb-imp" accept=".json,application/json" hidden>':'')
    +(window.desktop?'<button class="btn" data-act="upurl">Alamat update internet…</button>':'')
-   +(window.desktop?'<button class="btn sm" data-act="upreset">Kembali ke versi bawaan installer</button>':'')
    +'<button class="btn danger" data-act="fblogout">Keluar dari akun</button><button class="btn" data-act="closemodal">Tutup</button></div></div>');
 }
 document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='fb-imp'||!t.files||!t.files[0])return;
@@ -3752,7 +3750,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='fb-
     await b.commit();toast('Impor selesai: '+n.toLocaleString('id-ID')+' data.')}catch(x){toast('Impor gagal: '+((x&&x.code)||'error'))}});
 
 /* ---------- Pembaruan aplikasi (OTA lewat Firebase / manual) ---------- */
-const APP_VERSION='1.0.26';
+const APP_VERSION='1.0.27';
 const verCmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0?1:-1}return 0};
 const verOf=t=>{const m=/const APP_VERSION='(\d+(?:\.\d+){0,3})'/.exec(t||'');return m?m[1]:''};
 const b64enc=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s)};
