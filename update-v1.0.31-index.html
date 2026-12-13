@@ -3752,7 +3752,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='fb-
     await b.commit();toast('Impor selesai: '+n.toLocaleString('id-ID')+' data.')}catch(x){toast('Impor gagal: '+((x&&x.code)||'error'))}});
 
 /* ---------- Pembaruan aplikasi (OTA lewat Firebase / manual) ---------- */
-const APP_VERSION='1.0.30';
+const APP_VERSION='1.0.31';
 const verCmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0?1:-1}return 0};
 const verOf=t=>{const m=/const APP_VERSION='(\d+(?:\.\d+){0,3})'/.exec(t||'');return m?m[1]:''};
 const b64enc=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s)};
@@ -3762,7 +3762,9 @@ async function sha256hex(u8){const h=new Uint8Array(await crypto.subtle.digest('
 const UPDATE_URL='https://raw.githubusercontent.com/orangepi192463/abadi-update/main';
 const upBase=()=>{let v='';try{v=localStorage.getItem('tokoku-upurl')||''}catch(e){}return (v||UPDATE_URL||'').replace(/\/+$/,'')};
 let upWebErr='';
-async function upWeb(){upWebErr='';const b=upBase();if(!b){upWebErr='Alamat update internet belum diisi.';return null}try{const r=await fetch(b+'/update.json?t='+Date.now(),{cache:'no-store'});if(!r.ok){upWebErr='Alamat update tidak ditemukan (kode '+r.status+').';return null}const j=await r.json();if(!j||!j.version||!j.file||!/^[\w.\-]+$/.test(j.file))return null;return Object.assign({web:true,base:b},j)}catch(e){upWebErr='Tidak bisa terhubung ke alamat update. Periksa internet.';return null}}
+async function upWeb1(b){const r=await fetch(b+'/update.json?t='+Date.now(),{cache:'no-store'});if(!r.ok){upWebErr='Alamat update tidak ditemukan (kode '+r.status+'): '+b;return null}const j=await r.json();if(!j||!j.version||!j.file||!/^[\w.\-]+$/.test(j.file)){upWebErr='Isi update.json tidak valid.';return null}return Object.assign({web:true,base:b},j)}
+async function upWeb(){upWebErr='';const b=upBase(),def=UPDATE_URL.replace(/\/+$/,'');const list=[];if(b)list.push(b);if(def&&def!==b)list.push(def);if(!list.length){upWebErr='Alamat update internet belum diisi.';return null}
+  for(const u of list){try{const j=await upWeb1(u);if(j)return j}catch(e){upWebErr='Tidak bisa terhubung ke alamat update. Periksa internet.'}}return null}
 let upPending=null;
 function upDone(v){try{localStorage.setItem('tokoku-justupdated',String(v))}catch(e){}
   modal('<div class="receipt" role="dialog" aria-label="Update terpasang" style="font-family:var(--f-body);text-align:center"><h3>Update terpasang</h3><div class="c">Versi '+esc(v)+' terpasang. Aplikasi dimulai ulang sebentar lagi…</div><hr><div class="acts"><button class="btn main" data-act="uprestart">Mulai ulang sekarang</button></div></div>');

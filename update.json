@@ -1,6 +1,6 @@
 {
- "version": "1.0.30",
- "file": "update-v1.0.30-index.html",
- "sha": "d0a75e776c9d84e36630e0110f0c8b440afe3ced7b3afe30c10ad624f488b0d8",
- "notes": "Versi 1.0.30: tombol Simpan gambar di Kasir > Pesanan."
+ "version": "1.0.31",
+ "file": "update-v1.0.31-index.html",
+ "sha": "8140adedff69af43c97b6cf628a319c4647f64a3842a27415aea01b52a54a400",
+ "notes": "Versi 1.0.31: cek update memakai alamat bawaan bila alamat manual salah."
 }
