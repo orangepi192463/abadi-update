@@ -3750,7 +3750,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='fb-
     await b.commit();toast('Impor selesai: '+n.toLocaleString('id-ID')+' data.')}catch(x){toast('Impor gagal: '+((x&&x.code)||'error'))}});
 
 /* ---------- Pembaruan aplikasi (OTA lewat Firebase / manual) ---------- */
-const APP_VERSION='1.0.27';
+const APP_VERSION='1.0.28';
 const verCmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0?1:-1}return 0};
 const verOf=t=>{const m=/const APP_VERSION='(\d+(?:\.\d+){0,3})'/.exec(t||'');return m?m[1]:''};
 const b64enc=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s)};
@@ -3759,16 +3759,18 @@ async function gz(u8,mode){const cs=new (mode==='in'?CompressionStream:Decompres
 async function sha256hex(u8){const h=new Uint8Array(await crypto.subtle.digest('SHA-256',u8));return Array.from(h).map(x=>x.toString(16).padStart(2,'0')).join('')}
 const UPDATE_URL='https://raw.githubusercontent.com/orangepi192463/abadi-update/main';
 const upBase=()=>{let v='';try{v=localStorage.getItem('tokoku-upurl')||''}catch(e){}return (v||UPDATE_URL||'').replace(/\/+$/,'')};
-async function upWeb(){const b=upBase();if(!b)return null;try{const r=await fetch(b+'/update.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return null;const j=await r.json();if(!j||!j.version||!j.file||!/^[\w.\-]+$/.test(j.file))return null;return Object.assign({web:true,base:b},j)}catch(e){return null}}
+let upWebErr='';
+async function upWeb(){upWebErr='';const b=upBase();if(!b){upWebErr='Alamat update internet belum diisi.';return null}try{const r=await fetch(b+'/update.json?t='+Date.now(),{cache:'no-store'});if(!r.ok){upWebErr='Alamat update tidak ditemukan (kode '+r.status+').';return null}const j=await r.json();if(!j||!j.version||!j.file||!/^[\w.\-]+$/.test(j.file))return null;return Object.assign({web:true,base:b},j)}catch(e){upWebErr='Tidak bisa terhubung ke alamat update. Periksa internet.';return null}}
 let upPending=null;
 function upDone(v){modal('<div class="receipt" role="dialog" aria-label="Update terpasang" style="font-family:var(--f-body)"><h3>Update terpasang</h3><div class="c">Versi '+esc(v)+' siap dipakai setelah aplikasi dimulai ulang.</div><hr><div class="acts"><button class="btn main" data-act="uprestart">Mulai ulang sekarang</button><button class="btn" data-act="closemodal">Nanti</button></div></div>')}
 async function upCheck(manual){
+  window.__upLast=Date.now();
   if(!window.desktop||!fbFs)return;
   try{
     let snap;try{snap=await fbFs.doc('appupdate/current').get({source:'server'})}catch(e){snap=await fbFs.doc('appupdate/current').get()}
     let d=snap&&snap.exists?snap.data():null;
     const w=await upWeb();if(w&&(!d||!d.version||verCmp(w.version,d.version)>0))d=w;
-    if(!d||!d.version||verCmp(d.version,APP_VERSION)<=0){if(manual)toast('Aplikasi sudah versi terbaru ('+APP_VERSION+').');return}
+    if(!d||!d.version||verCmp(d.version,APP_VERSION)<=0){if(manual)toast(w||!upWebErr?'Aplikasi sudah versi terbaru ('+APP_VERSION+').':upWebErr);return}
     upPending=d;
     modal('<div class="receipt" role="dialog" aria-label="Pembaruan tersedia" style="font-family:var(--f-body)"><h3>Pembaruan tersedia</h3><div class="c">Versi '+esc(d.version)+' (terpasang '+APP_VERSION+')</div>'+(d.notes?'<hr><div style="white-space:pre-wrap;font-family:var(--f-body)">'+esc(d.notes)+'</div>':'')+'<hr><div class="acts"><button class="btn main" data-act="upgo">Update sekarang</button><button class="btn" data-act="closemodal">Nanti</button></div></div>');
   }catch(e){if(manual)toast('Tidak bisa memeriksa pembaruan. Periksa internet.')}
@@ -3807,7 +3809,7 @@ async function bootBackend(){
   db=fbFs;
   dl={save:async({filename,data})=>{const url=URL.createObjectURL(data),a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(url)},4000)}};
   usr={isOwner:()=>fbIsOwner()};
-  if(window.desktop)setTimeout(()=>upCheck(false),6000);
+  if(window.desktop){setTimeout(()=>upCheck(false),6000);setInterval(()=>{if(!upPending&&!document.querySelector('#modal .receipt'))upCheck(false)},600000);window.addEventListener('focus',()=>{if(!upPending&&Date.now()-(window.__upLast||0)>120000&&!document.querySelector('#modal .receipt'))upCheck(false)})}
 }
 async function init(){
   route();fillCashCats();
