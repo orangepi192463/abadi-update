@@ -1,6 +1,6 @@
 {
- "version": "1.0.31",
- "file": "update-v1.0.31-index.html",
- "sha": "8140adedff69af43c97b6cf628a319c4647f64a3842a27415aea01b52a54a400",
- "notes": "Versi 1.0.31: cek update memakai alamat bawaan bila alamat manual salah."
+ "version": "1.0.32",
+ "file": "update-v1.0.32-index.html",
+ "sha": "09a3015eb176e3c1973bf0d404d3c3addf7aeeaf4c623a8c64bd38ad53781cbc",
+ "notes": "Versi 1.0.32: tombol silang merah di pojok kanan atas semua jendela."
 }
