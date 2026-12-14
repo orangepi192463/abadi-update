@@ -1454,6 +1454,15 @@ function docMeta(s){
   return{buyer:String(s.buyer||'Agen').toUpperCase(),isOrd,pc,b,no:s.sj||docNo(isOrd?'PS':'PJ',s),paid,due:isOrd?Math.max(0,(s.total||0)-(s.dp||0)):(s.due||0),
     kop:'ABADI UTAMA '+shortBr(b.name),addr:b.addr||'',tel:b.phone||'',who:s.custName||(pc&&pc.name)||'',alamat:(pc&&pc.addr)||s.addr||'',phone:(pc&&pc.phone)||s.phone||''};
 }
+const docLunas=s=>{try{if(!s||s.type==='retur'||!(s.total>0))return false;return (!!s.status&&!s.type)?((s.dp||0)+(s.lunasPaid||0)>=s.total):outstanding('sales',s)<=0}catch(e){return false}};
+let _stN=0;
+const lunasStamp=(sz,css)=>{const n=++_stN,R='#d4202a';return '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 150 150" width="'+sz+'" height="'+sz+'" style="position:absolute;pointer-events:none;transform:rotate(-10deg);opacity:.88;'+(css||'')+'" aria-label="Stempel LUNAS">'
+  +'<defs><path id="stt'+n+'" d="M 23,75 A 52,52 0 0 1 127,75"/><path id="stb'+n+'" d="M 14,75 A 61,61 0 0 0 136,75"/></defs>'
+  +'<circle cx="75" cy="75" r="70" fill="none" stroke="'+R+'" stroke-width="4"/><circle cx="75" cy="75" r="63" fill="none" stroke="'+R+'" stroke-width="1.5"/>'
+  +'<text font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="17" letter-spacing="3" fill="'+R+'" text-anchor="middle"><textPath href="#stt'+n+'" xlink:href="#stt'+n+'" startOffset="50%">TERIMA</textPath></text>'
+  +'<text font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="17" letter-spacing="3" fill="'+R+'" text-anchor="middle"><textPath href="#stb'+n+'" xlink:href="#stb'+n+'" startOffset="50%">KASIH</textPath></text>'
+  +'<rect x="6" y="52" width="138" height="46" rx="8" fill="'+R+'" stroke="#fff" stroke-width="3"/><rect x="4" y="50" width="142" height="50" rx="10" fill="none" stroke="'+R+'" stroke-width="2.5"/>'
+  +'<text x="75" y="88" font-family="Arial Black,Arial,Helvetica,sans-serif" font-weight="900" font-size="38" fill="#fff" text-anchor="middle" stroke="#fff" stroke-width=".8">LUNAS</text></svg>'};
 const DOCCSS='font-family:Arial,Helvetica,sans-serif;color:#000;background:#fff;width:720px;box-sizing:border-box;padding:14px 18px;font-size:12.5px;line-height:1.35;';
 const cbx=(on,t)=>'<span style="display:inline-block;margin-right:14px;white-space:nowrap"><span class="cbk" style="display:inline-block;width:11px;height:11px;border:1px solid #000;margin-right:4px;vertical-align:-2px;box-sizing:border-box;'+(on?'background:#000;box-shadow:inset 0 0 0 2px #fff;':'')+'"></span>'+esc(t)+'</span>';
 const PO_W=684;
@@ -1481,10 +1490,10 @@ function spDoc(s,kw,ed){
    +'<div>'+lab('MB/ Kuli')+cbx(s.mb==='Pabrik','Pabrik')+cbx(s.mb==='Gudang','Gudang')+cbx(s.mb==='Konsumen','Konsumen')+'</div>'
    +'<div>'+lab('Kirim/ Amsen')+cbx((s.org==='Pabrik'||s.org2==='Pabrik'),'Pabrik')+cbx((s.org==='Gudang'||s.org2==='Gudang'),'Gudang')+'</div>'
    +'<div>'+lab('Lokasi kirim')+cbx(s.lok==='Datar','Datar')+cbx(s.lok==='Tanjakan','Tanjakan')+'</div></div>'
-   +'<div style="flex:1;min-width:0;display:grid;gap:6px;align-content:start">'+bx(s.dp?'DP':'Tunai/ DP',s.pay1?nrp(s.pay1.amt):m.paid?nrp(m.paid):'')+bx('Pelunasan',s.pay2?nrp(s.pay2.amt):(s.dp&&s.paid>s.dp)?nrp(s.paid-s.dp):'-')+bx('Sisa Tagihan',m.due?nrp(m.due):'')+'</div></div>'
+   +'<div style="flex:1;min-width:0;display:grid;gap:6px;align-content:start">'+bx(s.dp?'DP':'Tunai/ DP',s.pay1?nrp(s.pay1.amt):m.paid?nrp(m.paid):'')+bx('Pelunasan',s.pay2?nrp(s.pay2.amt):(s.dp&&s.paid>s.dp)?nrp(s.paid-s.dp):(m.isOrd&&s.lunasPaid>0)?nrp(s.lunasPaid):'-')+bx('Sisa Tagihan',docLunas(s)?'<b>LUNAS</b>':m.due?nrp(m.due):'')+'</div></div>'
    +'<div style="border-top:1px solid #000;margin-top:8px;padding-top:6px;display:flex;gap:16px"><div style="flex:1.2;min-width:0"><div style="display:flex;gap:6px"><span style="width:60px">Rekening</span><span>:</span><span style="border:1px solid #000;padding:0 8px">'+esc(SP_ATASNAMA)+'</span></div>'
    +'<table style="border-collapse:collapse;margin-top:2px">'+SP_REK.map(r=>'<tr><td style="padding:0 6px 0 0;width:54px">'+r[0]+'</td><td style="padding:0 6px 0 0">:</td><td style="padding:0">'+r[1]+'</td></tr>').join('')+'</table></div>'
-   +'<div style="flex:1;text-align:center">Hormat Kami<div style="height:44px"></div><b style="display:block;min-height:1.35em">'+esc(s.kasir||'')+'</b><div>(...........................)</div></div>'
+   +'<div style="flex:1;text-align:center;position:relative">'+(docLunas(s)?lunasStamp(92,'left:-34px;top:-6px'):'')+'Hormat Kami<div style="height:44px"></div><b style="display:block;min-height:1.35em">'+esc(s.kasir||'')+'</b><div>(...........................)</div></div>'
    +'<div style="flex:1;text-align:center">Penerima<div style="height:44px"></div><b style="display:block;min-height:1.35em">'+esc(m.who||'')+'</b><div>(...........................)</div></div></div></div>';
 }
 function kwDocOld(s){
@@ -1546,8 +1555,8 @@ function sjDoc(s,ed){
    +g('Kuli dari',1,cell(s.mb==='Pabrik','Pabrik')+cell(s.mb==='Gudang','Gudang')+cell(s.mb==='Konsumen','Konsumen'))
    +g('Medan',1,cell(s.lok==='Tanjakan','Tanjakan')+cell(s.lok==='Datar','Datar')+'<td></td>')
    +g('Kirim Tgl',1,tb(kt[2])+tb(kt[1])+tb(kt[0]))+'</table>'
-   +'<div style="flex:1;min-width:0"><div style="display:flex;justify-content:center;gap:16px"><span>Total Item :</span><b style="min-width:70px;text-align:right">'+q2(total)+'</b></div>'
-   +'<div style="display:flex;justify-content:space-around;margin-top:6px"><span>Hormat Kami</span><span>Penerima</span></div><div style="height:30px"></div>'
+   +'<div style="flex:1;min-width:0;position:relative"><div style="display:flex;justify-content:center;gap:16px"><span>Total Item :</span><b style="min-width:70px;text-align:right">'+q2(total)+'</b></div>'+(docLunas(s)?'<div style="display:flex;justify-content:center;gap:16px;margin-top:4px"><span>Sisa Tagihan :</span><b style="min-width:70px;text-align:right">LUNAS</b></div>':'')
+   +''+(docLunas(s)?lunasStamp(100,'right:34px;top:-116px'):'')+'<div style="display:flex;justify-content:space-around;margin-top:6px"><span>Hormat Kami</span><span>Penerima</span></div><div style="height:30px"></div>'
    +'<div style="display:flex;justify-content:space-around"><span>( ............... )</span><span>( ............... )</span></div>'
    +'<div style="text-align:right;font-size:10.5px;margin-top:14px;line-height:1.5">Barang yang sudah dibeli tidak dapat ditukar atau dikembalikan<br>Bila kekurangan barang dapat dikenakan ongkir untuk pengiriman sesuai grab cargo</div></div></div></div>';
 }
@@ -1615,7 +1624,7 @@ function dotText(s,tab,W){
     L.push(hr);
     const kt=s.dueDate?s.dueDate.split('-'):['','',''];
     const A=[kv('Armada',cb(s.vehicle==='Truck','Colt Diesel')+'  '+cb(s.vehicle==='Engkel','Engkel')+'  '+cb(s.vehicle==='Carry','Carry')),kv('Pembayaran',cb(meth(s)==='Transfer','Transfer')+'  '+cb(meth(s)==='Tunai','Tunai')+'  '+cb(meth(s)==='QRIS','QRIS')),kv('Kirim dari',cb((s.org==='Pabrik'||s.org2==='Pabrik'),'Pabrik')+'  '+cb((s.org==='Gudang'||s.org2==='Gudang'),'Gudang')+'  '+cb(s.ship==='Amsen','Amsen')),kv('Kuli dari',cb(s.mb==='Pabrik','Pabrik')+'  '+cb(s.mb==='Gudang','Gudang')+'  '+cb(s.mb==='Konsumen','Konsumen')),kv('Medan',cb(s.lok==='Tanjakan','Tanjakan')+'  '+cb(s.lok==='Datar','Datar')),kv('Kirim Tgl','['+pd(kt[2]||'',2)+'] ['+pd(kt[1]||'',2)+'] ['+pd(kt[0]||'',4)+']')];
-    const cw=wide?30:Math.floor(W/2),B=['Total Item : '+q2(tot),'',ctr('Hormat Kami',cw)+ctr('Penerima',cw),'','',ctr('( ............... )',cw)+ctr('( ............... )',cw),...wrap('Barang yang sudah dibeli tidak dapat ditukar atau dikembalikan. Bila kekurangan barang dapat dikenakan ongkir untuk pengiriman sesuai grab cargo',W-(wide?74:0))];
+    const cw=wide?30:Math.floor(W/2),B=['Total Item : '+q2(tot),docLunas(s)?'Sisa Tagihan : LUNAS':'',ctr('Hormat Kami',cw)+ctr('Penerima',cw),'','',ctr('( ............... )',cw)+ctr('( ............... )',cw),...wrap('Barang yang sudah dibeli tidak dapat ditukar atau dikembalikan. Bila kekurangan barang dapat dikenakan ongkir untuk pengiriman sesuai grab cargo',W-(wide?74:0))];
     L.push(...(wide?zip(A,B,74):[...A,hr,...B]));
     return L.join('\r\n').replace(/[^\x20-\x7E\r\n]/g,'?');
   }
@@ -1632,7 +1641,7 @@ function dotText(s,tab,W){
   L.push('',...wrap(kt,W-22).map((x,i)=>(i?'                   ':'Kirim/ Ambil Tgl : ')+(i===0?'[ ':'  ')+x),'');
   {const k=L.length-2;L[k]+=' ]'}
   const CB=[kv('Pembayaran',cb(meth(s)==='Tunai'||!!s.pay1,'Tunai')+'  '+cb(meth(s)==='Transfer'||(!!s.pay2&&s.pay2.m==='Transfer'),'Transfer')+'  '+cb(meth(s)==='QRIS'||(!!s.pay2&&s.pay2.m==='QRIS'),'QRIS')+'  '+cb(meth(s)==='Kredit','dari SJ/ Kredit')),kv('Kendaraan',cb(s.vehicle==='Truck','Truck')+'  '+cb(s.vehicle==='Engkel','Engkel')+'  '+cb(s.vehicle==='Carry','Carry')+'  '+cb(s.ship==='Amsen','Amsen')),kv('MB/ Kuli',cb(s.mb==='Pabrik','Pabrik')+'  '+cb(s.mb==='Gudang','Gudang')+'  '+cb(s.mb==='Konsumen','Konsumen')),kv('Kirim/ Amsen',cb((s.org==='Pabrik'||s.org2==='Pabrik'),'Pabrik')+'  '+cb((s.org==='Gudang'||s.org2==='Gudang'),'Gudang')),kv('Lokasi kirim',cb(s.lok==='Datar','Datar')+'  '+cb(s.lok==='Tanjakan','Tanjakan'))];
-  const bx=(a,v)=>pd(a,13)+': ['+lp(v,13)+']',BX=[bx(s.dp?'DP':'Tunai/ DP',s.pay1?nrp(s.pay1.amt):m.paid?nrp(m.paid):''),bx('Pelunasan',s.pay2?nrp(s.pay2.amt):(s.dp&&s.paid>s.dp)?nrp(s.paid-s.dp):'-'),bx('Sisa Tagihan',m.due?nrp(m.due):'')];
+  const bx=(a,v)=>pd(a,13)+': ['+lp(v,13)+']',BX=[bx(s.dp?'DP':'Tunai/ DP',s.pay1?nrp(s.pay1.amt):m.paid?nrp(m.paid):''),bx('Pelunasan',s.pay2?nrp(s.pay2.amt):(s.dp&&s.paid>s.dp)?nrp(s.paid-s.dp):(m.isOrd&&s.lunasPaid>0)?nrp(s.lunasPaid):'-'),bx('Sisa Tagihan',docLunas(s)?'LUNAS':m.due?nrp(m.due):'')];
   L.push(...(wide?zip(CB,BX,74):[...CB,'',...BX]),hr);
   const rw2=wide?44:34,cw=Math.floor((W-rw2)/2),REK=['Rekening : '+SP_ATASNAMA,...SP_REK.map(r=>pd(r[0],8)+': '+r[1])];
   const SIG=[ctr('Hormat Kami',cw)+ctr('Penerima',cw),'','',ctr(s.kasir||'',cw)+ctr(m.who||'',cw),ctr('(..................)',cw)+ctr('(..................)',cw)];
@@ -3774,7 +3783,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='fb-
     await b.commit();toast('Impor selesai: '+n.toLocaleString('id-ID')+' data.')}catch(x){toast('Impor gagal: '+((x&&x.code)||'error'))}});
 
 /* ---------- Pembaruan aplikasi (OTA lewat Firebase / manual) ---------- */
-const APP_VERSION='1.0.33';
+const APP_VERSION='1.0.35';
 const verCmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0?1:-1}return 0};
 const verOf=t=>{const m=/const APP_VERSION='(\d+(?:\.\d+){0,3})'/.exec(t||'');return m?m[1]:''};
 const b64enc=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s)};
