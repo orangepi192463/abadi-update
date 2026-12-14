@@ -1454,6 +1454,7 @@ function docMeta(s){
   return{buyer:String(s.buyer||'Agen').toUpperCase(),isOrd,pc,b,no:s.sj||docNo(isOrd?'PS':'PJ',s),paid,due:isOrd?Math.max(0,(s.total||0)-(s.dp||0)):(s.due||0),
     kop:'ABADI UTAMA '+shortBr(b.name),addr:b.addr||'',tel:b.phone||'',who:s.custName||(pc&&pc.name)||'',alamat:(pc&&pc.addr)||s.addr||'',phone:(pc&&pc.phone)||s.phone||''};
 }
+const docLunas=s=>{try{if(!s||s.type==='retur'||!(s.total>0))return false;return (!!s.status&&!s.type)?((s.dp||0)+(s.lunasPaid||0)>=s.total):outstanding('sales',s)<=0}catch(e){return false}};
 const DOCCSS='font-family:Arial,Helvetica,sans-serif;color:#000;background:#fff;width:720px;box-sizing:border-box;padding:14px 18px;font-size:12.5px;line-height:1.35;';
 const cbx=(on,t)=>'<span style="display:inline-block;margin-right:14px;white-space:nowrap"><span class="cbk" style="display:inline-block;width:11px;height:11px;border:1px solid #000;margin-right:4px;vertical-align:-2px;box-sizing:border-box;'+(on?'background:#000;box-shadow:inset 0 0 0 2px #fff;':'')+'"></span>'+esc(t)+'</span>';
 const PO_W=684;
@@ -1481,7 +1482,7 @@ function spDoc(s,kw,ed){
    +'<div>'+lab('MB/ Kuli')+cbx(s.mb==='Pabrik','Pabrik')+cbx(s.mb==='Gudang','Gudang')+cbx(s.mb==='Konsumen','Konsumen')+'</div>'
    +'<div>'+lab('Kirim/ Amsen')+cbx((s.org==='Pabrik'||s.org2==='Pabrik'),'Pabrik')+cbx((s.org==='Gudang'||s.org2==='Gudang'),'Gudang')+'</div>'
    +'<div>'+lab('Lokasi kirim')+cbx(s.lok==='Datar','Datar')+cbx(s.lok==='Tanjakan','Tanjakan')+'</div></div>'
-   +'<div style="flex:1;min-width:0;display:grid;gap:6px;align-content:start">'+bx(s.dp?'DP':'Tunai/ DP',s.pay1?nrp(s.pay1.amt):m.paid?nrp(m.paid):'')+bx('Pelunasan',s.pay2?nrp(s.pay2.amt):(s.dp&&s.paid>s.dp)?nrp(s.paid-s.dp):'-')+bx('Sisa Tagihan',m.due?nrp(m.due):'')+'</div></div>'
+   +'<div style="flex:1;min-width:0;display:grid;gap:6px;align-content:start">'+bx(s.dp?'DP':'Tunai/ DP',s.pay1?nrp(s.pay1.amt):m.paid?nrp(m.paid):'')+bx('Pelunasan',s.pay2?nrp(s.pay2.amt):(s.dp&&s.paid>s.dp)?nrp(s.paid-s.dp):(m.isOrd&&s.lunasPaid>0)?nrp(s.lunasPaid):'-')+bx('Sisa Tagihan',docLunas(s)?'<b>LUNAS</b>':m.due?nrp(m.due):'')+'</div></div>'
    +'<div style="border-top:1px solid #000;margin-top:8px;padding-top:6px;display:flex;gap:16px"><div style="flex:1.2;min-width:0"><div style="display:flex;gap:6px"><span style="width:60px">Rekening</span><span>:</span><span style="border:1px solid #000;padding:0 8px">'+esc(SP_ATASNAMA)+'</span></div>'
    +'<table style="border-collapse:collapse;margin-top:2px">'+SP_REK.map(r=>'<tr><td style="padding:0 6px 0 0;width:54px">'+r[0]+'</td><td style="padding:0 6px 0 0">:</td><td style="padding:0">'+r[1]+'</td></tr>').join('')+'</table></div>'
    +'<div style="flex:1;text-align:center">Hormat Kami<div style="height:44px"></div><b style="display:block;min-height:1.35em">'+esc(s.kasir||'')+'</b><div>(...........................)</div></div>'
@@ -1546,7 +1547,7 @@ function sjDoc(s,ed){
    +g('Kuli dari',1,cell(s.mb==='Pabrik','Pabrik')+cell(s.mb==='Gudang','Gudang')+cell(s.mb==='Konsumen','Konsumen'))
    +g('Medan',1,cell(s.lok==='Tanjakan','Tanjakan')+cell(s.lok==='Datar','Datar')+'<td></td>')
    +g('Kirim Tgl',1,tb(kt[2])+tb(kt[1])+tb(kt[0]))+'</table>'
-   +'<div style="flex:1;min-width:0"><div style="display:flex;justify-content:center;gap:16px"><span>Total Item :</span><b style="min-width:70px;text-align:right">'+q2(total)+'</b></div>'
+   +'<div style="flex:1;min-width:0"><div style="display:flex;justify-content:center;gap:16px"><span>Total Item :</span><b style="min-width:70px;text-align:right">'+q2(total)+'</b></div>'+(docLunas(s)?'<div style="display:flex;justify-content:center;gap:16px;margin-top:4px"><span>Sisa Tagihan :</span><b style="min-width:70px;text-align:right">LUNAS</b></div>':'')
    +'<div style="display:flex;justify-content:space-around;margin-top:6px"><span>Hormat Kami</span><span>Penerima</span></div><div style="height:30px"></div>'
    +'<div style="display:flex;justify-content:space-around"><span>( ............... )</span><span>( ............... )</span></div>'
    +'<div style="text-align:right;font-size:10.5px;margin-top:14px;line-height:1.5">Barang yang sudah dibeli tidak dapat ditukar atau dikembalikan<br>Bila kekurangan barang dapat dikenakan ongkir untuk pengiriman sesuai grab cargo</div></div></div></div>';
@@ -1615,7 +1616,7 @@ function dotText(s,tab,W){
     L.push(hr);
     const kt=s.dueDate?s.dueDate.split('-'):['','',''];
     const A=[kv('Armada',cb(s.vehicle==='Truck','Colt Diesel')+'  '+cb(s.vehicle==='Engkel','Engkel')+'  '+cb(s.vehicle==='Carry','Carry')),kv('Pembayaran',cb(meth(s)==='Transfer','Transfer')+'  '+cb(meth(s)==='Tunai','Tunai')+'  '+cb(meth(s)==='QRIS','QRIS')),kv('Kirim dari',cb((s.org==='Pabrik'||s.org2==='Pabrik'),'Pabrik')+'  '+cb((s.org==='Gudang'||s.org2==='Gudang'),'Gudang')+'  '+cb(s.ship==='Amsen','Amsen')),kv('Kuli dari',cb(s.mb==='Pabrik','Pabrik')+'  '+cb(s.mb==='Gudang','Gudang')+'  '+cb(s.mb==='Konsumen','Konsumen')),kv('Medan',cb(s.lok==='Tanjakan','Tanjakan')+'  '+cb(s.lok==='Datar','Datar')),kv('Kirim Tgl','['+pd(kt[2]||'',2)+'] ['+pd(kt[1]||'',2)+'] ['+pd(kt[0]||'',4)+']')];
-    const cw=wide?30:Math.floor(W/2),B=['Total Item : '+q2(tot),'',ctr('Hormat Kami',cw)+ctr('Penerima',cw),'','',ctr('( ............... )',cw)+ctr('( ............... )',cw),...wrap('Barang yang sudah dibeli tidak dapat ditukar atau dikembalikan. Bila kekurangan barang dapat dikenakan ongkir untuk pengiriman sesuai grab cargo',W-(wide?74:0))];
+    const cw=wide?30:Math.floor(W/2),B=['Total Item : '+q2(tot),docLunas(s)?'Sisa Tagihan : LUNAS':'',ctr('Hormat Kami',cw)+ctr('Penerima',cw),'','',ctr('( ............... )',cw)+ctr('( ............... )',cw),...wrap('Barang yang sudah dibeli tidak dapat ditukar atau dikembalikan. Bila kekurangan barang dapat dikenakan ongkir untuk pengiriman sesuai grab cargo',W-(wide?74:0))];
     L.push(...(wide?zip(A,B,74):[...A,hr,...B]));
     return L.join('\r\n').replace(/[^\x20-\x7E\r\n]/g,'?');
   }
@@ -1632,7 +1633,7 @@ function dotText(s,tab,W){
   L.push('',...wrap(kt,W-22).map((x,i)=>(i?'                   ':'Kirim/ Ambil Tgl : ')+(i===0?'[ ':'  ')+x),'');
   {const k=L.length-2;L[k]+=' ]'}
   const CB=[kv('Pembayaran',cb(meth(s)==='Tunai'||!!s.pay1,'Tunai')+'  '+cb(meth(s)==='Transfer'||(!!s.pay2&&s.pay2.m==='Transfer'),'Transfer')+'  '+cb(meth(s)==='QRIS'||(!!s.pay2&&s.pay2.m==='QRIS'),'QRIS')+'  '+cb(meth(s)==='Kredit','dari SJ/ Kredit')),kv('Kendaraan',cb(s.vehicle==='Truck','Truck')+'  '+cb(s.vehicle==='Engkel','Engkel')+'  '+cb(s.vehicle==='Carry','Carry')+'  '+cb(s.ship==='Amsen','Amsen')),kv('MB/ Kuli',cb(s.mb==='Pabrik','Pabrik')+'  '+cb(s.mb==='Gudang','Gudang')+'  '+cb(s.mb==='Konsumen','Konsumen')),kv('Kirim/ Amsen',cb((s.org==='Pabrik'||s.org2==='Pabrik'),'Pabrik')+'  '+cb((s.org==='Gudang'||s.org2==='Gudang'),'Gudang')),kv('Lokasi kirim',cb(s.lok==='Datar','Datar')+'  '+cb(s.lok==='Tanjakan','Tanjakan'))];
-  const bx=(a,v)=>pd(a,13)+': ['+lp(v,13)+']',BX=[bx(s.dp?'DP':'Tunai/ DP',s.pay1?nrp(s.pay1.amt):m.paid?nrp(m.paid):''),bx('Pelunasan',s.pay2?nrp(s.pay2.amt):(s.dp&&s.paid>s.dp)?nrp(s.paid-s.dp):'-'),bx('Sisa Tagihan',m.due?nrp(m.due):'')];
+  const bx=(a,v)=>pd(a,13)+': ['+lp(v,13)+']',BX=[bx(s.dp?'DP':'Tunai/ DP',s.pay1?nrp(s.pay1.amt):m.paid?nrp(m.paid):''),bx('Pelunasan',s.pay2?nrp(s.pay2.amt):(s.dp&&s.paid>s.dp)?nrp(s.paid-s.dp):(m.isOrd&&s.lunasPaid>0)?nrp(s.lunasPaid):'-'),bx('Sisa Tagihan',docLunas(s)?'LUNAS':m.due?nrp(m.due):'')];
   L.push(...(wide?zip(CB,BX,74):[...CB,'',...BX]),hr);
   const rw2=wide?44:34,cw=Math.floor((W-rw2)/2),REK=['Rekening : '+SP_ATASNAMA,...SP_REK.map(r=>pd(r[0],8)+': '+r[1])];
   const SIG=[ctr('Hormat Kami',cw)+ctr('Penerima',cw),'','',ctr(s.kasir||'',cw)+ctr(m.who||'',cw),ctr('(..................)',cw)+ctr('(..................)',cw)];
@@ -1666,8 +1667,21 @@ function showDot(){
    +'<div class="c" style="margin:0 0 8px;text-align:left"><label><input id="dot-b" type="checkbox"'+((function(){try{return localStorage.getItem('tokoku-dotb')}catch(e){return ''}})()==='0'?'':' checked')+'> Tebalkan huruf (lebih jelas di printer 9 jarum seperti LX-300+/LX-310)</label></div>'
    +'<div id="dot-st" class="c" style="margin:0 0 8px;text-align:left">Tekan Cetak: file kecil akan diunduh. Buka file itu (klik di daftar unduhan Chrome), jendela cetak muncul otomatis, pilih Epson LX-310 atau LQ-310 lalu Print.</div>'
    +'<div id="dot-pre" style="background:#fff;color:#000;border:1px solid var(--line);padding:8px;overflow:auto;max-height:55vh;margin:0">'+dotAsli(s,tab)+'</div>'
-   +'<div class="acts"><button class="btn main" data-act="dotprn" data-v="asli">Cetak tampilan asli</button><button class="btn" data-act="dotback">Kembali</button></div></div>');
+   +(window.desktop&&window.desktop.print?'<div class="c" style="margin:8px 0;text-align:left"><label>Printer <select id="dot-pr" style="min-width:220px;max-width:100%"><option value="">Memuat daftar printer…</option></select></label></div>':'')
+   +'<div class="acts">'+(window.desktop&&window.desktop.print?'<button class="btn main" data-act="dotprn" data-v="asli" data-direct="1">Cetak langsung</button><button class="btn" data-act="dotprn" data-v="asli" data-direct="2">Cetak dengan jendela printer</button>':'<button class="btn main" data-act="dotprn" data-v="asli">Cetak tampilan asli</button>')+'<button class="btn" data-act="dotback">Kembali</button></div></div>');
+  if(window.desktop&&window.desktop.printers)dotPrnInit();
 }
+async function dotPrnInit(){const sel=$('#dot-pr');if(!sel)return;let l=[];try{l=await window.desktop.printers()}catch(e){}
+  let last='';try{last=localStorage.getItem('tokoku-dotpr')||''}catch(e){}
+  const pick=l.find(p=>p.name===last)||l.find(p=>/lx-?3\d\d/i.test(p.name))||l.find(p=>/epson/i.test(p.name))||l.find(p=>p.isDefault)||l[0];
+  sel.innerHTML=l.length?l.map(p=>'<option value="'+esc(p.name)+'"'+(pick&&p.name===pick.name?' selected':'')+'>'+esc(p.label)+(p.isDefault?' (utama)':'')+'</option>').join(''):'<option value="">Tidak ada printer terpasang di Windows</option>'}
+async function dotDirect(html,mode){const sel=$('#dot-pr'),dev=(sel&&sel.value)||'',stx=$('#dot-st');
+  if(mode==='1'&&!dev){toast('Pilih printer dulu. Pasang driver Epson di Windows kalau belum ada.');return}
+  try{if(dev)localStorage.setItem('tokoku-dotpr',dev)}catch(e){}
+  if(stx)stx.textContent='Mengirim ke printer…';
+  let r;try{r=await window.desktop.print({html:html.replace('setTimeout(function(){print()},500)',''),deviceName:mode==='1'?dev:'',widthIn:9.5,heightIn:11})}catch(e){r={ok:false,why:String(e&&e.message||e)}}
+  if(stx)stx.textContent=r&&r.ok?'Terkirim ke printer.':'Gagal mencetak'+(r&&r.why?': '+r.why:'')+'. Coba tombol "Cetak dengan jendela printer".';
+  toast(r&&r.ok?'Dokumen dikirim ke printer':'Gagal mencetak')}
 function receiptText(s){
   const L=['ABADI UTAMA GENTENG - '+branchName(st.branch),docNo('PJ',s)+' · '+dt(s.t,true)];
   if(s.custName)L.push('Pelanggan: '+s.custName);
@@ -3222,6 +3236,7 @@ document.addEventListener('click',async e=>{
       const bold=!($('#dot-b')&&!$('#dot-b').checked);try{localStorage.setItem('tokoku-dotb',bold?'1':'0')}catch(e){}
       const css='<style>'+(bold?'#wr,#wr *{color:#000!important;-webkit-text-stroke:0.5px #000;paint-order:stroke fill}':'')+'</style><style>#wr [style*="height:44px"],#wr [style*="height:52px"]{height:18px!important}#wr [style*="height:30px"]{height:10px!important}#wr [style*="line-height:1.7"]{line-height:1.45!important}#wr{line-height:1.2}</style>';
       const html=head.replace('</head>',css+'</head>')+body+'<scr'+'ipt>onload=function(){var w=document.getElementById("wr"),o=document.getElementById("ow"),h=w.offsetHeight||1,sx=851/720,sy=Math.max(0.6,Math.min(sx,('+Math.round(AH*96)+'+22)/h));w.style.transform="translate(0,"+(-12*sy)+"px) scale("+sx+","+sy+")";o.style.width=(720*sx)+"px";o.style.height=((h-22)*sy)+"px";setTimeout(function(){print()},500)}</scr'+'ipt></body></html>';
+      if(el.dataset.direct&&window.desktop&&window.desktop.print){await dotDirect(html,el.dataset.direct);break}
       try{if(dl){await dl.save({filename:'Cetak-'+no+(asli?'-asli':'')+'.html',data:new Blob([html],{type:'text/html'})});toast('File cetak diunduh. Buka file itu.')}else{toast('Simpan tidak tersedia di perangkat ini')}}catch(e){if(!(e&&e.code==='declined'))toast('Gagal membuat file cetak.')}
       break}
     case 'dotw':st.dotW=+el.dataset.v||80;showDot();break;
@@ -3760,7 +3775,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='fb-
     await b.commit();toast('Impor selesai: '+n.toLocaleString('id-ID')+' data.')}catch(x){toast('Impor gagal: '+((x&&x.code)||'error'))}});
 
 /* ---------- Pembaruan aplikasi (OTA lewat Firebase / manual) ---------- */
-const APP_VERSION='1.0.32';
+const APP_VERSION='1.0.34';
 const verCmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0?1:-1}return 0};
 const verOf=t=>{const m=/const APP_VERSION='(\d+(?:\.\d+){0,3})'/.exec(t||'');return m?m[1]:''};
 const b64enc=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s)};
