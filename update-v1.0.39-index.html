@@ -3624,6 +3624,8 @@ document.addEventListener('click',async e=>{
     }
     case 'fbmenu':fbMenu();break;
     case 'upcheck':closeModal();upCheck(true);break;
+    case 'synpick':{const f=$('#syn-file');if(f)f.click();break}
+    case 'syngo':{await synRun();break}
     case 'upmanual':{closeModal();try{const r=await window.desktop.pickManual();if(!r||r.cancel)break;if(!r.ok){toast(r.msg||'Berkas tidak bisa dipakai.');break}upDone(r.version)}catch(x){toast('Gagal memasang update.')}break}
     case 'uppub':{const f=$('#up-pub');if(f)f.click();break}
     case 'upreset':{closeModal();try{const r=await window.desktop.reset();if(r&&r.ok){modal('<div class="receipt" role="dialog" style="font-family:var(--f-body)"><h3>Dikembalikan</h3><div class="c">Aplikasi dimulai ulang memakai versi bawaan installer.</div><hr><div class="acts"><button class="btn main" data-act="uprestart">Mulai ulang</button></div></div>')}else toast('Tidak ada update terpasang.')}catch(x){toast('Gagal.')}break}
@@ -3771,6 +3773,7 @@ function fbMenu(){
    +'<div class="c">Versi aplikasi '+APP_VERSION+'</div><div class="acts">'
    +(window.desktop?'<button class="btn" data-act="upcheck">Cek pembaruan</button><button class="btn" data-act="upmanual">Pasang update dari berkas…</button>':'')
    +(own&&window.desktop?'<button class="btn" data-act="uppub">Bagikan update ke semua perangkat…</button><input type="file" id="up-pub" accept=".html,text/html" hidden>':'')
+   +(own&&window.desktop?'<button class="btn" data-act="synpick">Singkron dari artefak…</button><input type="file" id="syn-file" accept=".json,application/json" hidden>':'')
    +(window.desktop?'<button class="btn" data-act="upurl">Alamat update internet…</button>':'')
    +'<button class="btn danger" data-act="fblogout">Keluar dari akun</button><button class="btn" data-act="closemodal">Tutup</button></div></div>');
 }
@@ -3785,7 +3788,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='fb-
     await b.commit();toast('Impor selesai: '+n.toLocaleString('id-ID')+' data.')}catch(x){toast('Impor gagal: '+((x&&x.code)||'error'))}});
 
 /* ---------- Pembaruan aplikasi (OTA lewat Firebase / manual) ---------- */
-const APP_VERSION='1.0.37';
+const APP_VERSION='1.0.39';
 const verCmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0?1:-1}return 0};
 const verOf=t=>{const m=/const APP_VERSION='(\d+(?:\.\d+){0,3})'/.exec(t||'');return m?m[1]:''};
 const b64enc=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s)};
@@ -3839,6 +3842,27 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='up-
     await fbFs.doc('appupdate/current').set({version:v,sha:await sha256hex(raw),data:b64,notes:'Versi '+v+' dari '+new Date().toLocaleDateString('id-ID'),t:Date.now(),by:(fbUser&&fbUser.email)||''});
     toast('Update versi '+v+' dibagikan. Perangkat lain akan menawarkannya saat aplikasi dibuka.');
   }catch(x){toast('Gagal membagikan update: '+((x&&(x.code||x.message))||'error'))}});
+
+let SYN_J=null;
+document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='syn-file'||!t.files||!t.files[0])return;
+  if(!fbIsOwner()){toast('Hanya pemilik yang bisa singkron.');return}
+  let J;try{J=JSON.parse(await t.files[0].text())}catch(x){toast('Berkas bukan JSON yang benar.');return}t.value='';
+  const cols=COLS.filter(c=>J[c]&&typeof J[c]==='object');if(!J._singkron||!cols.length){toast('Ini bukan berkas singkron dari artefak.');return}
+  SYN_J=J;const n=cols.reduce((a,c)=>a+Object.keys(J[c]).length,0);
+  modal('<div class="receipt" role="dialog" aria-label="Singkron" style="font-family:var(--f-body)"><h3>Singkron dari artefak</h3><div class="c">Data artefak tanggal <b>'+esc(String(J._singkron.tgl||'-'))+'</b> ('+n.toLocaleString('id-ID')+' dokumen) akan <b>menimpa semua data di Windows</b>. Data yang diinput karyawan di Windows akan hilang.</div><hr><div class="acts"><button class="btn danger" data-act="syngo">Singkron sekarang</button><button class="btn" data-act="closemodal">Batal</button></div></div>')});
+async function synRun(){const J=SYN_J;if(!J||!fbIsOwner())return;SYN_J=null;closeModal();
+  const cols=COLS.filter(c=>J[c]&&typeof J[c]==='object'),FV=firebase.firestore.FieldValue;let set=0,del=0;
+  toast('Singkron berjalan… jangan tutup aplikasi.');
+  try{let b=fbFs.batch(),k=0;const flush=async(force)=>{if(k>=400||(force&&k>0)){await b.commit();b=fbFs.batch();k=0}};
+    for(const c of cols){
+      const ex=await fbFs.collection(c).get(),have=new Set();
+      ex.forEach(d=>have.add(d.id));
+      for(const id of Object.keys(J[c])){b.set(fbFs.doc(c+'/'+id),J[c][id]);k++;set++;await flush(false)}
+      for(const id of have){if(c==='config'&&/^migr/.test(id))continue;if(!(id in J[c])){b.delete(fbFs.doc(c+'/'+id));k++;del++;await flush(false)}}
+    }
+    await flush(true);
+    toast('Singkron selesai: '+set.toLocaleString('id-ID')+' dokumen ditulis, '+del.toLocaleString('id-ID')+' dihapus.')}
+  catch(x){toast('Singkron gagal: '+((x&&(x.code||x.message))||'error')+'. Coba lagi.')}}
 async function bootBackend(){
   if(!fbReady()){fbSetup();return new Promise(()=>{})}
   firebase.initializeApp(FBC);fbAuth=firebase.auth();fbFs=firebase.firestore();
