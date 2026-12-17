@@ -3128,12 +3128,13 @@ function orderAlloc(o,prefs){
   const br=bOf(o),used={},res=[];let ok=true;
   const av=(it,b)=>stockAt(it,b)-(used[it.id+'|'+b]||0),take=(it,b,q)=>{used[it.id+'|'+b]=(used[it.id+'|'+b]||0)+q};
   const rq=remQ(o);
-  o.items.forEach((l,k)=>{
+  o.items.forEach((l0,k)=>{
+    let l=l0;if(!item(l.id)){const f=S.items.find(x=>x.name===l.name);if(f)l=Object.assign({},l,{id:f.id})}
     const it=item(l.id),parts=[];let need=rq[k],pab=0;
     if(need<=0){res.push({l,k,it,parts,short:0,own:0,pab:0,rem:0});return}
     if(!it){res.push({l,k,parts,short:need,pab:0,rem:need});ok=false;return}
     const own=Math.max(0,Math.min(need,av(it,br)));if(own>0){parts.push({b:br,q:own});take(it,br,own);need-=own}
-    const pref=prefs&&prefs[k];
+    const pref=(prefs&&prefs[k])||(o.org==='Pabrik'?'__auto_pabrik':'');
     if(need>0&&pref==='__pabrik'){pab=need;need=0}
     if(need>0){
       const others=empBranch()?[]:branchList().filter(b=>b.id!==br&&av(it,b.id)>0).sort((a,b)=>av(it,b.id)-av(it,a.id));
@@ -3165,7 +3166,7 @@ function openFinish(id,keep){
       h+='<div style="margin:8px 0;text-align:left"><div><b>'+esc(r.l.name)+'</b> ×'+r.rem.toLocaleString('id-ID')+'</div>'
         +'<div class="muted" style="font-size:12.5px">'+(ownQ?esc(branchName(br))+' '+ownQ.toLocaleString('id-ID')+' · ':'')+r.parts.filter(p=>p.b!==br).map(p=>esc(branchName(p.b))+' '+p.q.toLocaleString('id-ID')).join(' · ')
         +(r.pab>0?(r.parts.some(p=>p.b!==br)?' · ':'')+'<span class="tag">Pabrik '+r.pab.toLocaleString('id-ID')+'</span>':'')+(r.short>0?' <span class="tag bad">Masih kurang '+r.short.toLocaleString('id-ID')+'</span>':'')+'</div>'
-        +'<label style="display:grid;gap:3px;font-size:12.5px;margin-top:4px">Kekurangan diambil dari<select data-ofsrc="'+r.k+'"><option value="">Otomatis (gudang lain, stok terbanyak)</option>'+opts.map(b=>'<option value="'+b.id+'"'+((st.ofprefs[r.k]===b.id)?' selected':'')+'>'+esc(b.name)+' (stok '+stockAt(r.it,b.id).toLocaleString('id-ID')+')</option>').join('')+'<option value="__pabrik"'+(st.ofprefs[r.k]==='__pabrik'?' selected':'')+'>Dari pabrik (seluruh kekurangan)</option><option value="__auto_pabrik"'+(st.ofprefs[r.k]==='__auto_pabrik'?' selected':'')+'>Gudang lain dulu, sisanya dari pabrik</option></select></label>'+(opts.length?'':'<div class="muted" style="font-size:12.5px">Tidak ada gudang lain yang punya stok.</div>')+'</div>';
+        +'<label style="display:grid;gap:3px;font-size:12.5px;margin-top:4px">Kekurangan diambil dari<select data-ofsrc="'+r.k+'"><option value="">'+(o.org==='Pabrik'?'Otomatis (gudang lain dulu, sisanya dari pabrik)':'Otomatis (gudang lain, stok terbanyak)')+'</option>'+opts.map(b=>'<option value="'+b.id+'"'+((st.ofprefs[r.k]===b.id)?' selected':'')+'>'+esc(b.name)+' (stok '+stockAt(r.it,b.id).toLocaleString('id-ID')+')</option>').join('')+'<option value="__pabrik"'+(st.ofprefs[r.k]==='__pabrik'?' selected':'')+'>Dari pabrik (seluruh kekurangan)</option><option value="__auto_pabrik"'+(st.ofprefs[r.k]==='__auto_pabrik'?' selected':'')+'>Gudang lain dulu, sisanya dari pabrik</option></select></label>'+(opts.length?'':'<div class="muted" style="font-size:12.5px">Tidak ada gudang lain yang punya stok.</div>')+'</div>';
     });
     h+=A.ok?'<div class="c" style="margin-top:4px">Stok gudang sumber dikurangi dan dicatat di Riwayat stok.'+(A.res.some(r=>r.pab>0)?' Barang dari pabrik dicatat sebagai stok masuk ke '+esc(branchName(br))+', lalu langsung keluar untuk pesanan ini.':'')+'</div>':'<div class="c" style="margin-top:4px;color:var(--bad,#B3261E)">Total stok semua gudang belum cukup. Pilih "Dari pabrik" untuk menutup kekurangan.</div>';
   }else h+='<div class="c" style="margin-top:8px">Stok barang akan dikurangi dan penjualan tercatat.</div>';
@@ -3242,7 +3243,7 @@ async function finishOrder(id){
   const A=orderAlloc(o,st.ofprefs||{});if(!A.ok){toast('Stok semua gudang belum cukup.');return}
   const m=$('#of-m').value||'Tunai',now=Date.now(),sid=uid(),rest=Math.max(0,(o.total||0)-ordPaid(o)),kred=m==='Kredit'&&rest>0,nowPay=kred?Math.min(rest,Math.max(0,num(($('#of-now')||{}).value))):rest,pay=nowPay,due=kred?rest-nowPay:0,dueDate=kred?(($('#of-due')||{}).value||''):'',br=bOf(o);
   const alloc=[];(o.pick||[]).forEach(pk=>pk.items.forEach(i=>alloc.push({id:i.id,b:i.b||br,q:i.qty})));A.res.forEach(r=>r.parts.forEach(pt=>alloc.push({id:r.l.id,b:pt.b,q:pt.q})));
-  const sale={t:o.t||now,type:'jual',branch:br,alloc,custId:o.custId||'',custName:o.custName||'',buyer:o.buyer||'Agen',items:o.items.map(i=>({id:i.id,name:i.name,qty:i.qty,price:i.price,cost:i.cost||0})),
+  const sale={t:o.t||now,type:'jual',branch:br,alloc,custId:o.custId||'',custName:o.custName||'',buyer:o.buyer||'Agen',items:o.items.map((i,k)=>({id:(A.res[k]&&A.res[k].l.id)||i.id,name:i.name,qty:i.qty,price:i.price,cost:i.cost||0})),
     subtotal:o.subtotal,discount:o.discount||0,ongkir:o.ongkir||0,ship:o.ship||'',vehicle:o.vehicle||'',addr:o.addr||'',mb:o.mb||'',org:o.org||'',org2:o.org2||'',reqBr:o.reqBr||'',lok:o.lok||'',phone:o.phone||'',total:o.total,method:m,paid:o.total-due,change:0,due,orderId:o.id,dp:o.dp||0};
   if(dueDate)sale.dueDate=dueDate;
   sale.omsetT=now;
@@ -3288,7 +3289,7 @@ $('#m2').addEventListener('change',updatePay);
 $('#o-dpb').innerHTML=bankOpts();
 $('#o-dpm').addEventListener('change',()=>{$('#o-dpb-l').hidden=$('#o-dpm').value!=='Transfer'});
 document.addEventListener('change',e=>{if(e.target.id==='of-m'){const r=$('#of-b-r');if(r)r.hidden=e.target.value!=='Transfer';['of-k','of-kd'].forEach(i=>{const x=$('#'+i);if(x)x.hidden=e.target.value!=='Kredit'})}{if(e.target.id==='se-m'){const r=$('#se-b-r');if(r)r.hidden=e.target.value!=='Transfer'}const mm=/^(ol|od)-m$/.exec(e.target.id||'');if(mm){const p=mm[1],r=$('#'+p+'-b-r');if(r)r.hidden=e.target.value!=='Transfer';[p+'-br-r',p+'-ac-r'].forEach(i=>{const x=$('#'+i);if(x)x.hidden=e.target.value!=='Setor'})}}});
-document.addEventListener('change',e=>{const sel=e.target.closest&&e.target.closest('[data-ofsrc]');if(!sel)return;(st.ofprefs=st.ofprefs||{})[sel.dataset.ofsrc]=sel.value;const m=$('#of-m');const keepM=m&&m.value;openFinish(st.ofid,true);if(keepM&&$('#of-m')&&$('#of-m').tagName==='SELECT'){$('#of-m').value=keepM;const r=$('#of-b-r');if(r)r.hidden=keepM!=='Transfer'}});
+document.addEventListener('change',e=>{const sel=e.target.closest&&e.target.closest('[data-ofsrc]');if(!sel)return;(st.ofprefs=st.ofprefs||{})[sel.dataset.ofsrc]=sel.value;const m=$('#of-m');const keepM=m&&m.value;try{openFinish(st.ofid,true)}catch(err){toast('Gagal memuat pilihan: '+(err&&err.message||err));return}if(keepM&&$('#of-m')&&$('#of-m').tagName==='SELECT'){$('#of-m').value=keepM;const r=$('#of-b-r');if(r)r.hidden=keepM!=='Transfer'}});
 $('#o-cust').addEventListener('change',()=>{const c=partner($('#o-cust').value);if(c){$('#o-name').value=c.name;$('#o-phone').value=c.phone||''}setOPrice()});
 $('#o-item').addEventListener('change',()=>{st.oform.last=$('#o-item').value;setOPrice()});
 $('#o-q').addEventListener('input',renderOrderForm);
@@ -3884,7 +3885,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='fb-
     await b.commit();toast('Impor selesai: '+n.toLocaleString('id-ID')+' data.')}catch(x){toast('Impor gagal: '+((x&&x.code)||'error'))}});
 
 /* ---------- Pembaruan aplikasi (OTA lewat Firebase / manual) ---------- */
-const APP_VERSION='1.0.54';
+const APP_VERSION='1.0.56';
 const verCmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0?1:-1}return 0};
 const verOf=t=>{const m=/const APP_VERSION='(\d+(?:\.\d+){0,3})'/.exec(t||'');return m?m[1]:''};
 const b64enc=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s)};
