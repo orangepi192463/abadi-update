@@ -3128,7 +3128,8 @@ function orderAlloc(o,prefs){
   const br=bOf(o),used={},res=[];let ok=true;
   const av=(it,b)=>stockAt(it,b)-(used[it.id+'|'+b]||0),take=(it,b,q)=>{used[it.id+'|'+b]=(used[it.id+'|'+b]||0)+q};
   const rq=remQ(o);
-  o.items.forEach((l,k)=>{
+  o.items.forEach((l0,k)=>{
+    let l=l0;if(!item(l.id)){const f=S.items.find(x=>x.name===l.name);if(f)l=Object.assign({},l,{id:f.id})}
     const it=item(l.id),parts=[];let need=rq[k],pab=0;
     if(need<=0){res.push({l,k,it,parts,short:0,own:0,pab:0,rem:0});return}
     if(!it){res.push({l,k,parts,short:need,pab:0,rem:need});ok=false;return}
@@ -3242,7 +3243,7 @@ async function finishOrder(id){
   const A=orderAlloc(o,st.ofprefs||{});if(!A.ok){toast('Stok semua gudang belum cukup.');return}
   const m=$('#of-m').value||'Tunai',now=Date.now(),sid=uid(),rest=Math.max(0,(o.total||0)-ordPaid(o)),kred=m==='Kredit'&&rest>0,nowPay=kred?Math.min(rest,Math.max(0,num(($('#of-now')||{}).value))):rest,pay=nowPay,due=kred?rest-nowPay:0,dueDate=kred?(($('#of-due')||{}).value||''):'',br=bOf(o);
   const alloc=[];(o.pick||[]).forEach(pk=>pk.items.forEach(i=>alloc.push({id:i.id,b:i.b||br,q:i.qty})));A.res.forEach(r=>r.parts.forEach(pt=>alloc.push({id:r.l.id,b:pt.b,q:pt.q})));
-  const sale={t:o.t||now,type:'jual',branch:br,alloc,custId:o.custId||'',custName:o.custName||'',buyer:o.buyer||'Agen',items:o.items.map(i=>({id:i.id,name:i.name,qty:i.qty,price:i.price,cost:i.cost||0})),
+  const sale={t:o.t||now,type:'jual',branch:br,alloc,custId:o.custId||'',custName:o.custName||'',buyer:o.buyer||'Agen',items:o.items.map((i,k)=>({id:(A.res[k]&&A.res[k].l.id)||i.id,name:i.name,qty:i.qty,price:i.price,cost:i.cost||0})),
     subtotal:o.subtotal,discount:o.discount||0,ongkir:o.ongkir||0,ship:o.ship||'',vehicle:o.vehicle||'',addr:o.addr||'',mb:o.mb||'',org:o.org||'',org2:o.org2||'',reqBr:o.reqBr||'',lok:o.lok||'',phone:o.phone||'',total:o.total,method:m,paid:o.total-due,change:0,due,orderId:o.id,dp:o.dp||0};
   if(dueDate)sale.dueDate=dueDate;
   sale.omsetT=now;
@@ -3627,7 +3628,10 @@ document.addEventListener('click',async e=>{
       const delta=total-d.total,oldItems=d.items.map(i=>Object.assign({},i)),oldT=d.t,hadOm=!!d.omsetT;
       const ok=await run(async()=>{
         const f={buyer,custName:name,sj,t,items,discount:disc,ongkir:ong,subtotal,total};if(omsetT!=null)f.omsetT=omsetT;
-        if(nm&&(nm!==d.method||nbk!==(d.bank||''))){f.method=nm;f.bank=nbk;const cs0=S.cash.filter(c=>c.ref===id&&c.dir==='in').sort((a,b)=>b.amount-a.amount)[0];if(cs0)await patch('cash',cs0.id,{acct:nbk||acctForMethod(nm)})}
+        if(nm&&(nm!==d.method||nbk!==(d.bank||''))){f.method=nm;f.bank=nbk;const cs0=S.cash.filter(c=>c.ref===id&&c.dir==='in').sort((a,b)=>b.amount-a.amount)[0];if(cs0)await patch('cash',cs0.id,{acct:nbk||acctForMethod(nm)});
+          const od=d.orderId&&S.orders.find(o=>o.id===d.orderId);
+          if(od){const lun=!!od.lunasMethod,ob=(lun?od.lunasBank:od.dpBank)||'';await patch('orders',od.id,lun?{lunasMethod:nm,lunasBank:nbk}:{dpMethod:nm,dpBank:nbk});
+            for(const c of S.cash.filter(c=>c.ref===od.id&&c.dir==='in'&&(c.acct||'kas')===(ob||'kas')))await patch('cash',c.id,{acct:nbk||acctForMethod(nm)})}}
         if(!lock&&delta!==0&&d.paid!=null)f.paid=Math.max(0,(d.paid||0)+delta);
         await patch('sales',id,f);
         if(!lock){
@@ -3884,7 +3888,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='fb-
     await b.commit();toast('Impor selesai: '+n.toLocaleString('id-ID')+' data.')}catch(x){toast('Impor gagal: '+((x&&x.code)||'error'))}});
 
 /* ---------- Pembaruan aplikasi (OTA lewat Firebase / manual) ---------- */
-const APP_VERSION='1.0.55';
+const APP_VERSION='1.0.57';
 const verCmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0?1:-1}return 0};
 const verOf=t=>{const m=/const APP_VERSION='(\d+(?:\.\d+){0,3})'/.exec(t||'');return m?m[1]:''};
 const b64enc=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s)};
