@@ -1818,7 +1818,8 @@ function histRow(col,d){
       +(isS&&d.sj?'<div><span>No. Surat Jalan</span><span>'+esc(d.sj)+'</span></div>':'')
       +(isS&&d.ship?'<div><span>Pengambilan</span><span>'+esc(shipText(d))+'</span></div>':'')
       +(isS&&d.ongkir?'<div><span>Ongkos kirim</span><span class="num">'+fmt(d.ongkir)+'</span></div>':'')
-      +((d.type!=='retur'||isS)&&st.owner?'<div style="display:flex;gap:8px;flex-wrap:wrap">'+(d.type!=='retur'?'<button class="btn sm" data-act="retur" data-col="'+col+'" data-id="'+d.id+'">Retur barang</button>':'')+(isS&&d.type!=='retur'?'<button class="btn sm" data-act="sedit" data-id="'+d.id+'">Edit</button>':'')+(!isS&&d.type!=='retur'?'<button class="btn sm" data-act="pedit" data-id="'+d.id+'">Edit jumlah &amp; harga</button>':'')+(isS?'<button class="btn sm danger" data-act="sdel" data-id="'+d.id+'">'+(st.conf===d.id?'Yakin hapus? Stok & kas dikembalikan':'Hapus')+'</button>':'')+'</div>':'')+'</div>':'')+'</div>';
+      +(isS&&d.type!=='retur'&&!st.owner?'<div><button class="btn sm" data-act="rstruk" data-id="'+d.id+'">Lihat struk</button></div>':'')
+      +((d.type!=='retur'||isS)&&st.owner?'<div style="display:flex;gap:8px;flex-wrap:wrap">'+(d.type!=='retur'?'<button class="btn sm" data-act="retur" data-col="'+col+'" data-id="'+d.id+'">Retur barang</button>':'')+(isS&&d.type!=='retur'?'<button class="btn sm" data-act="rstruk" data-id="'+d.id+'">Lihat struk</button><button class="btn sm" data-act="sedit" data-id="'+d.id+'">Edit</button>':'')+(!isS&&d.type!=='retur'?'<button class="btn sm" data-act="pedit" data-id="'+d.id+'">Edit jumlah &amp; harga</button>':'')+(isS?'<button class="btn sm danger" data-act="sdel" data-id="'+d.id+'">'+(st.conf===d.id?'Yakin hapus? Stok & kas dikembalikan':'Hapus')+'</button>':'')+'</div>':'')+'</div>':'')+'</div>';
 }
 
 function poNo(d){const br=bOf(d),dd=new Date(d.t),mm=String(dd.getMonth()+1).padStart(2,'0')+String(dd.getFullYear()).slice(2),ym=n=>{const x=new Date(n);return x.getFullYear()+'-'+x.getMonth()};
@@ -3145,15 +3146,23 @@ async function saveOrder(){
 }
 const pickedOf=o=>{const m={};(o.pick||[]).forEach(p=>p.items.forEach(i=>m[i.id]=(m[i.id]||0)+i.qty));return m};
 const remQ=o=>{const m=pickedOf(o);return o.items.map(l=>{const t=Math.min(l.qty,m[l.id]||0);m[l.id]=(m[l.id]||0)-t;return l.qty-t})};
+const normTok=n=>String(n||'').toLowerCase().replace(/kw\s*(\d)/g,'kw$1').replace(/[()]/g,' ').split(/\s+/).filter(Boolean);
+function findItemLoose(name){
+  const e=S.items.find(x=>x.name===name);if(e)return e;
+  const t=normTok(name);if(!t.length)return null;
+  const c=S.items.map(x=>({x,u:normTok(x.name)})).filter(z=>t.every(w=>z.u.includes(w))).map(z=>({x:z.x,e:z.u.length-t.length})).sort((a,b)=>a.e-b.e);
+  if(!c.length)return null;if(c.length>1&&c[0].e===c[1].e)return null;
+  return c[0].x;
+}
 function orderAlloc(o,prefs){
   const br=bOf(o),used={},res=[];let ok=true;
   const av=(it,b)=>stockAt(it,b)-(used[it.id+'|'+b]||0),take=(it,b,q)=>{used[it.id+'|'+b]=(used[it.id+'|'+b]||0)+q};
   const rq=remQ(o);
   o.items.forEach((l0,k)=>{
-    let l=l0;if(!item(l.id)){const f=S.items.find(x=>x.name===l.name);if(f)l=Object.assign({},l,{id:f.id})}
+    let l=l0;if(!item(l.id)){const f=findItemLoose(l.name);if(f)l=Object.assign({},l,{id:f.id})}
     const it=item(l.id),parts=[];let need=rq[k],pab=0;
     if(need<=0){res.push({l,k,it,parts,short:0,own:0,pab:0,rem:0});return}
-    if(!it){res.push({l,k,parts,short:need,pab:0,rem:need});ok=false;return}
+    if(!it){const pf=(prefs&&prefs[k])||(o.org==='Pabrik'?'__auto_pabrik':'');if(pf==='__pabrik'||pf==='__auto_pabrik'){res.push({l,k,parts,short:0,own:0,pab:need,rem:need});return}res.push({l,k,parts,short:need,pab:0,rem:need});ok=false;return}
     const own=Math.max(0,Math.min(need,av(it,br)));if(own>0){parts.push({b:br,q:own});take(it,br,own);need-=own}
     const pref=(prefs&&prefs[k])||(o.org==='Pabrik'?'__auto_pabrik':'');
     if(need>0&&pref==='__pabrik'){pab=need;need=0}
@@ -3910,7 +3919,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='fb-
     await b.commit();toast('Impor selesai: '+n.toLocaleString('id-ID')+' data.')}catch(x){toast('Impor gagal: '+((x&&x.code)||'error'))}});
 
 /* ---------- Pembaruan aplikasi (OTA lewat Firebase / manual) ---------- */
-const APP_VERSION='1.0.61';
+const APP_VERSION='1.0.63';
 const verCmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0?1:-1}return 0};
 const verOf=t=>{const m=/const APP_VERSION='(\d+(?:\.\d+){0,3})'/.exec(t||'');return m?m[1]:''};
 const b64enc=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s)};
