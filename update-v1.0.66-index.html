@@ -1957,6 +1957,16 @@ function mvStok(m){
   return '<div class="m" style="margin-top:3px">Stok saat ini: <span class="tag '+cls+'" style="margin-left:2px">'+q.toLocaleString('id-ID')+' '+u+(q<=0?' · habis':(cls==='low'?' · menipis':''))+'</span>'+(st.owner?' <button type="button" class="btn sm" data-act="mvstok" data-id="'+m.id+'">Edit</button>':'')+' <button type="button" class="btn sm" data-act="bkstok" data-id="'+esc(m.itemId||'')+'">Lihat buku stok</button></div>';
 }
 
+function bukuKet(note){
+  let t=String(note||'');
+  const so=c=>{const o=S.orders.find(x=>docNo('PS',x)===c);return 'SP '+(o?shortBr(branchName(bOf(o))):'')};
+  t=t.replace(/^Diambil sebagian: pesanan (PS-[\w-]+)(?:\s*\(.*\))?$/,(a,c)=>'Diambil · '+so(c).trim());
+  t=t.replace(/^Dikembalikan: pesanan (PS-[\w-]+)(?:\s*\(.*\))?$/,(a,c)=>'Dikembalikan · '+so(c).trim());
+  t=t.replace(/\s+untuk pesanan PS-[\w-]+/,'');
+  t=t.replace(/^(Afkir\/Rusak)\s*·\s*Penjualan PJ-[\w-]+\s*\(.*\)$/,'$1').replace(/^Penjualan PJ-[\w-]+\s*·?\s*/,'');
+  t=t.replace(/pesanan PS-[\w-]+/g,'SP');
+  return t.trim();
+}
 function bukuData(itemId){
   const it=item(itemId);if(!it)return null;
   const L=B('moves').filter(m=>m.itemId===itemId).sort((a,b)=>a.t-b.t),cur=stockAt(it,st.branch);
@@ -1966,19 +1976,19 @@ function bukuData(itemId){
   let saldo=open;const rows=[];
   if(open)rows.push(['','','Saldo awal','','','',Math.round(open).toLocaleString('id-ID')]);
   L.forEach(m=>{const sl=m.saleId&&S.sales.find(x=>x.id===m.saleId);saldo+=m.type==='masuk'?m.qty:-m.qty;
-    const ang=sl?(sl.vehicle||(sl.ship==='Amsen'?'Amsen':'')):'',ket=sl&&sl.custName?sl.custName:String(m.note||'').replace(/^Penjualan PJ-[\w-]+\s*·?\s*/,'');
+    const ang=sl?(sl.vehicle||(sl.ship==='Amsen'?'Amsen':'')):'',ket=sl&&sl.custName?sl.custName:bukuKet(m.note);
     rows.push([dt(m.t),ang,ket,m.type==='masuk'?n(m.qty):'',m.type==='keluar'&&!rusak(m)?n(m.qty):'',rusak(m)?n(m.qty):'',Math.round(saldo).toLocaleString('id-ID')])});
   return{it,rows,blank:Math.max(10,28-rows.length)};
 }
 function openBukuStok(itemId){
   const D=bukuData(itemId);if(!D){toast('Barang tidak ditemukan.');return}
   st.bkItem=itemId;
-  const it=D.it,hw="font-family:'Caveat','Segoe Print','Bradley Hand','Comic Sans MS',cursive",ln='border-bottom:1px solid #6b7a99;',cell=(v,w,al)=>'<td style="'+ln+'padding:2px 6px;height:30px;'+(w?'white-space:nowrap;width:'+w+';':'')+'text-align:'+(al||'left')+';border-right:1px solid #6b7a99;overflow-wrap:anywhere">'+esc(v)+'</td>';
-  const th=(v,w)=>'<th style="'+ln+'border-right:1px solid #6b7a99;padding:3px 6px;font:600 11px var(--f-body);letter-spacing:.04em;'+(w?'width:'+w:'')+'">'+v+'</th>';
+  const it=D.it,hw="font-family:'Caveat','Segoe Print','Bradley Hand','Comic Sans MS',cursive",ln='border-bottom:1px solid #444444;',cell=(v,w,al)=>'<td style="'+ln+'padding:0 6px;height:30px;line-height:24px;'+'white-space:nowrap;overflow:hidden;'+(w?'width:'+w+';':'')+'text-align:'+(al||'left')+';border-right:1px solid #444444">'+esc(v)+'</td>';
+  const th=(v,w)=>'<th style="'+ln+'border-right:1px solid #444444;padding:3px 6px;font:600 11px var(--f-body);letter-spacing:.04em;'+(w?'width:'+w:'')+'">'+v+'</th>';
   const W=['88px','86px','','64px','64px','54px','74px'],AL=['','','','right','right','right','right'];
   const line=r=>'<tr>'+r.map((v,i)=>cell(v,W[i],AL[i])).join('')+'</tr>';
   const body=D.rows.map(line).join('')+Array.from({length:D.blank},()=>line(['','','','','','','']).replace(/height:30px/g,'height:30px')).join('');
-  modal('<div class="receipt" role="dialog" aria-label="Buku stok" style="font-family:var(--f-body);width:min(860px,100%)"><div id="bk-pg" style="background:#f4f0e6;color:#1f2a52;border-radius:6px;border:1px solid #cfc8b4;padding:10px 8px 6px;'+hw+';font-size:19px"><div style="text-align:center;font-size:28px;line-height:1.1;margin:0 0 6px;text-transform:uppercase;overflow-wrap:anywhere">'+esc(it.name)+'</div><div style="font:12px var(--f-body);text-align:center;margin-bottom:6px;opacity:.75">'+esc(branchName(st.branch))+'</div><div style="overflow-x:auto;max-height:62vh;overflow-y:auto" id="bk-sc"><table style="width:100%;min-width:560px;border-collapse:collapse;border:1px solid #6b7a99;table-layout:auto"><thead style="position:sticky;top:0;background:#f4f0e6"><tr>'+th('TGL')+th('ANGKUTAN')+th('KETERANGAN')+th('MASUK')+th('KELUAR')+th('RUSAK')+th('SALDO')+'</tr></thead><tbody>'+body+'</tbody></table></div></div><div class="acts"><button class="btn main" data-act="bksave">Simpan gambar</button><button class="btn" data-act="closemodal">Tutup</button></div></div>');
+  modal('<div class="receipt" role="dialog" aria-label="Buku stok" style="font-family:var(--f-body);width:min(860px,100%)"><div id="bk-pg" style="background:#ffffff;color:#111111;border-radius:6px;border:1px solid #bbbbbb;padding:10px 8px 6px;'+hw+';font-size:19px"><div style="text-align:center;font-size:28px;line-height:1.1;margin:0 0 6px;text-transform:uppercase;overflow-wrap:anywhere">'+esc(it.name)+'</div><div style="font:12px var(--f-body);text-align:center;margin-bottom:6px;opacity:.75">'+esc(branchName(st.branch))+'</div><div style="overflow-x:auto;max-height:62vh;overflow-y:auto" id="bk-sc"><table style="width:100%;min-width:560px;border-collapse:collapse;border:1px solid #444444;table-layout:auto"><thead style="position:sticky;top:0;background:#ffffff"><tr>'+th('TGL')+th('ANGKUTAN')+th('KETERANGAN')+th('MASUK')+th('KELUAR')+th('RUSAK')+th('SALDO')+'</tr></thead><tbody>'+body+'</tbody></table></div></div><div class="acts"><button class="btn main" data-act="bksave">Simpan gambar</button><button class="btn" data-act="closemodal">Tutup</button></div></div>');
   const sc=$('#bk-sc'),tr=sc&&sc.querySelectorAll('tbody tr')[Math.max(0,D.rows.length-1)];if(sc&&tr)sc.scrollTop=Math.max(0,tr.offsetTop-sc.clientHeight+90);
 }
 async function saveBukuImage(){
@@ -1989,9 +1999,9 @@ async function saveBukuImage(){
     const m=document.createElement('canvas').getContext('2d');m.font=font(20);
     const wrapT=(t,w)=>{const out=[];let cur='';String(t||'').split(/\s+/).filter(Boolean).forEach(x=>{const tt=cur?cur+' '+x:x;if(m.measureText(tt).width>w&&cur){out.push(cur);cur=x}else cur=tt});if(cur)out.push(cur);return out.length?out:['']};
     const rh=34,hdr=28,top=84,rowsL=D.rows.map(r=>({r,l:wrapT(r[2],cwv[2]-12)}));
-    const hs=rowsL.map(x=>Math.max(rh,x.l.length*24+10)),bh=D.blank*rh,H=top+hdr+hs.reduce((a,b)=>a+b,0)+bh+pad+6;
+    const hs=rowsL.map(()=>rh),bh=D.blank*rh,H=top+hdr+hs.reduce((a,b)=>a+b,0)+bh+pad+6;
     const c=document.createElement('canvas');c.width=Wd*S2;c.height=H*S2;const x=c.getContext('2d');x.scale(S2,S2);
-    x.fillStyle='#f4f0e6';x.fillRect(0,0,Wd,H);x.fillStyle='#1f2a52';x.strokeStyle='#6b7a99';x.lineWidth=1;
+    x.fillStyle='#ffffff';x.fillRect(0,0,Wd,H);x.fillStyle='#111111';x.strokeStyle='#444444';x.lineWidth=1;
     x.textAlign='center';x.font=font(34,600);let nm=D.it.name.toUpperCase();while(x.measureText(nm).width>Wd-40&&nm.length>8)nm=nm.slice(0,-2);x.fillText(nm,Wd/2,40);
     x.font='13px sans-serif';x.fillText(branchName(st.branch),Wd/2,62);
     const X0=pad,xs=[X0];cwv.forEach(v=>xs.push(xs[xs.length-1]+v));
@@ -1999,7 +2009,7 @@ async function saveBukuImage(){
     const rowsAll=rowsL.map((o,i)=>({r:o.r,l:o.l,h:hs[i]})).concat(Array.from({length:D.blank},()=>({r:['','','','','','',''],l:[''],h:rh})));
     const yEnd=y+hdr+rowsAll.reduce((a,o)=>a+o.h,0);
     x.beginPath();x.rect(X0,y,xs[7]-X0,yEnd-y);x.stroke();x.beginPath();x.moveTo(X0,y+hdr);x.lineTo(xs[7],y+hdr);x.stroke();
-    let yy=y+hdr;rowsAll.forEach(o=>{x.font=font(20);o.r.forEach((v,i)=>{if(i===2){x.textAlign='left';o.l.forEach((t,k)=>x.fillText(t,xs[2]+6,yy+22+k*24))}else if(v){x.textAlign=i>=3?'right':'left';x.fillText(v,i>=3?xs[i+1]-6:xs[i]+6,yy+22)}});yy+=o.h;x.beginPath();x.moveTo(X0,yy);x.lineTo(xs[7],yy);x.stroke()});
+    let yy=y+hdr;rowsAll.forEach(o=>{x.font=font(20);o.r.forEach((v,i)=>{if(i===2){x.textAlign='left';{const tx=o.l.join(' ');let px=20;x.font=font(px);while(x.measureText(tx).width>cwv[2]-12&&px>10){px--;x.font=font(px)}x.fillText(tx,xs[2]+6,yy+22);x.font=font(20)}}else if(v){x.textAlign=i>=3?'right':'left';x.fillText(v,i>=3?xs[i+1]-6:xs[i]+6,yy+22)}});yy+=o.h;x.beginPath();x.moveTo(X0,yy);x.lineTo(xs[7],yy);x.stroke()});
     for(let i=1;i<7;i++){x.beginPath();x.moveTo(xs[i],y);x.lineTo(xs[i],yEnd);x.stroke()}
     const blob=await new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error('blob')),'image/png'));
     const fname='BukuStok-'+D.it.name.replace(/[^\w-]+/g,'_')+'.png';
@@ -3919,7 +3929,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='fb-
     await b.commit();toast('Impor selesai: '+n.toLocaleString('id-ID')+' data.')}catch(x){toast('Impor gagal: '+((x&&x.code)||'error'))}});
 
 /* ---------- Pembaruan aplikasi (OTA lewat Firebase / manual) ---------- */
-const APP_VERSION='1.0.64';
+const APP_VERSION='1.0.66';
 const verCmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0?1:-1}return 0};
 const verOf=t=>{const m=/const APP_VERSION='(\d+(?:\.\d+){0,3})'/.exec(t||'');return m?m[1]:''};
 const b64enc=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s)};
