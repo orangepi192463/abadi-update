@@ -1949,6 +1949,7 @@ async function logGudang(sale,sid,now,br,all){
   const gd=sale.org==='Gudang'||sale.org2==='Gudang';if(!gd&&!all)return;
   for(const i of sale.items)await put('moves',uid(),{t:now,type:'keluar',itemId:i.id,name:i.name,qty:i.qty,unit:(item(i.id)||{}).unit||'',note:'Penjualan '+docNo('PJ',{id:sid,t:now})+(gd?' · ambil dari gudang':'')+(!gd&&sale.org?' · ambil dari '+String(sale.org).toLowerCase():''),branch:br,log:true,saleId:sid});
 }
+const mvNote=n=>String(n||'').replace(/\b(PJ|PS)-[\w-]+/g,(c,k)=>{const d=(k==='PJ'?S.sales:S.orders).find(x=>docNo(k,x)===c);return d?branchName(bOf(d)):c});
 const mvTx=m=>!!(m.saleId||/^(Afkir\/Rusak|Revisi stok|Penjualan|Diambil sebagian|Koreksi pengambilan|Keluar untuk pesanan)/.test(m.note||''));
 function mvStok(m){
   const it=item(m.itemId);if(!it)return '<div class="m">Stok saat ini: barang sudah dihapus</div>';
@@ -2030,7 +2031,7 @@ function renderMoves(){
   const list=B('moves').filter(m=>mvIn(m.t)).sort((a,b)=>b.t-a.t);
   const inn=sum(list.filter(m=>m.type==='masuk'),m=>m.qty),out=sum(list.filter(m=>m.type==='keluar'),m=>m.qty);
   $('#mv-sum').textContent=branchName(st.branch)+' · masuk '+inn.toLocaleString('id-ID')+' · keluar '+out.toLocaleString('id-ID');
-  $('#mv-list').innerHTML=list.length?list.slice(0,100).map(m=>'<div class="row2"><div><div class="n">'+esc(m.name)+'<span class="tag '+(m.type==='masuk'?'ok':'bad')+'">'+(m.type==='masuk'?'Masuk':'Keluar')+'</span></div><div class="m">'+fmtDate(m.t)+(m.note?' · '+esc(m.note):'')+'</div>'+mvStok(m)+'</div>'
+  $('#mv-list').innerHTML=list.length?list.slice(0,100).map(m=>'<div class="row2"><div><div class="n">'+esc(m.name)+'<span class="tag '+(m.type==='masuk'?'ok':'bad')+'">'+(m.type==='masuk'?'Masuk':'Keluar')+'</span></div><div class="m">'+fmtDate(m.t)+(m.note?' · '+esc(mvNote(m.note)):'')+'</div>'+mvStok(m)+'</div>'
     +'<div class="a"><span class="amt '+(m.type==='masuk'?'pos-amt':'neg-amt')+'">'+(m.type==='masuk'?'+':'−')+m.qty.toLocaleString('id-ID')+' '+esc(m.unit||'')+'</span>'
     +(st.owner?'<button class="btn sm danger" data-act="mvdel" data-id="'+m.id+'">'+(st.conf===m.id?'Yakin hapus?':'Hapus')+'</button>':'')+'</div></div>').join(''):'<div class="empty"><b>Belum ada catatan</b>Stok masuk dan keluar yang dicatat akan muncul di sini.</div>';
 }
@@ -2459,7 +2460,7 @@ function rinciRows(){
   return rows;
 }
 function renderRinci(){
-  const rows=rinciRows(),pct=hppPct(),T=k=>sum(rows,r=>r[k]);
+  const rq=String(st.rq||'').trim().toLowerCase(),rows=rinciRows().filter(r=>!rq||String(r.who||'').toLowerCase().includes(rq)),pct=hppPct(),T=k=>sum(rows,r=>r[k]);
   const n=v=>Math.round(v).toLocaleString('id-ID'),dash=v=>v?n(v):'-';
   const pl={today:'Hari ini',['7d']:'7 hari terakhir',month:new Date().toLocaleDateString('id-ID',{month:'long',year:'numeric'}),all:'Semua periode'}[st.rp];
   const head=['Tanggal Nota Masuk','Tanggal Kirim','Nomor Nota','Nama Konsumen','Nama Item','Jenis Item','Merek','Qty Genteng','Qty Nok','Harga Jual','Ongkos Kirim','Sales','Potongan','Net Sales','HPP Asli','HPP+','Total Sesuai HPP','Selisih','Laba / Rugi'];
@@ -2474,7 +2475,7 @@ function renderRinci(){
     body+='<tr>'+c.map((v,i)=>i===19?'<td>'+v+'</td>':i<=1&&st.owner&&!st.ro&&!String(r.sid).startsWith('ord-')?'<td><button class="nota-b" data-act="tedit" data-k="'+(i?'kirim':'masuk')+'" data-id="'+esc(r.sid)+'" aria-label="Ubah '+(i?'tanggal kirim ':'tanggal nota masuk ')+esc(v)+'">'+esc(v)+' <span aria-hidden="true">&#9998;</span></button></td>':i===2&&st.owner&&!String(r.sid).startsWith('ord-')?'<td><button class="nota-b" data-act="notaedit" data-id="'+esc(r.sid)+'" aria-label="Ubah nomor nota '+esc(v)+'">'+esc(v)+' <span aria-hidden="true">&#9998;</span></button></td>':'<td'+(numCol(i)?' class="rn"':'')+'>'+esc(v)+'</td>').join('')+'</tr>';
   });
   return '<div class="panel"><div class="acts" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:10px"><div><h2 class="t" style="margin:0">Laba Rugi · '+esc(pl)+'</h2><div class="muted" style="font-size:13px">'+esc(allMode()?'Semua cabang':branchName(st.branch))+'</div></div>'
-    +'<label style="display:flex;gap:8px;align-items:center;font-size:13px">HPP+ (%) <input class="field" id="hpp-pct" inputmode="decimal" value="'+pct+'" style="width:64px"></label></div>'
+    +'<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><label style="display:flex;gap:8px;align-items:center;font-size:13px">Cari konsumen <input class="field" id="rq-q" type="search" placeholder="mis. eko" value="'+esc(st.rq||'')+'" style="width:160px"></label><label style="display:flex;gap:8px;align-items:center;font-size:13px">HPP+ (%) <input class="field" id="hpp-pct" inputmode="decimal" value="'+pct+'" style="width:64px"></label></div></div>'
     +'<div class="stats"><div class="stat"><small>Omset (net sales + ongkir)</small><b class="num">'+fmt(T('net')+T('ong'))+'</b></div><div class="stat"><small>Total sesuai HPP</small><b class="num">'+fmt(T('tot'))+'</b></div><div class="stat"><small>Laba / rugi</small><b class="num '+(T('laba')>=0?'pos-amt':'neg-amt')+'">'+fmt(T('laba'))+'</b></div></div>'
     +(rows.length?'<div class="rwrap"><table class="rtbl"><thead><tr>'+head.map((h,i)=>'<th'+(numCol(i)?' class="rn"':'')+'>'+h+'</th>').join('')+(canDel?'<th></th>':'')+'</tr><tr class="trow">'+tot.map((v,i)=>'<td'+(numCol(i)?' class="rn"':'')+'>'+v+'</td>').join('')+'</tr></thead><tbody>'+body+'</tbody></table></div>'
       :'<div class="empty"><b>Belum ada penjualan</b>Transaksi pada periode ini akan muncul di sini.</div>')
@@ -2661,6 +2662,7 @@ $('#u-body').addEventListener('change',e=>{
   else if(e.target.id==='saldo-acct'){st.saldoAcct=e.target.value;renderUang()}
 });
 $('#rp').addEventListener('change',e=>{st.rp=e.target.value;renderLap()});
+$('#r-body').addEventListener('input',e=>{if(e.target.id==='rq-q'){st.rq=e.target.value;const pos=e.target.selectionStart;renderLap();const n=$('#rq-q');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(x){}}}});
 $('#r-body').addEventListener('change',e=>{if(e.target.id==='hpp-pct'){const v=parseFloat(String(e.target.value).replace(',','.'));try{localStorage.setItem('tokoku-hpppct',String(v>=0?v:5))}catch(x){}setTimeout(renderLap,0)}});
 $('#rb').addEventListener('change',e=>{st.rb=e.target.value;st.open=null;renderLap()});
 $('#br').addEventListener('change',e=>{st.branch=e.target.value;try{localStorage.setItem('tokoku-branch',st.branch)}catch(x){}resetCart();st.bl=[];st.open=null;st.payOpen=null;closeCart();render()});
@@ -3937,7 +3939,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='fb-
     await b.commit();toast('Impor selesai: '+n.toLocaleString('id-ID')+' data.')}catch(x){toast('Impor gagal: '+((x&&x.code)||'error'))}});
 
 /* ---------- Pembaruan aplikasi (OTA lewat Firebase / manual) ---------- */
-const APP_VERSION='1.0.67';
+const APP_VERSION='1.0.69';
 const verCmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0?1:-1}return 0};
 const verOf=t=>{const m=/const APP_VERSION='(\d+(?:\.\d+){0,3})'/.exec(t||'');return m?m[1]:''};
 const b64enc=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s)};
