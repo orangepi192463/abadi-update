@@ -1949,12 +1949,13 @@ async function logGudang(sale,sid,now,br,all){
   const gd=sale.org==='Gudang'||sale.org2==='Gudang';if(!gd&&!all)return;
   for(const i of sale.items)await put('moves',uid(),{t:now,type:'keluar',itemId:i.id,name:i.name,qty:i.qty,unit:(item(i.id)||{}).unit||'',note:'Penjualan '+docNo('PJ',{id:sid,t:now})+(gd?' · ambil dari gudang':'')+(!gd&&sale.org?' · ambil dari '+String(sale.org).toLowerCase():''),branch:br,log:true,saleId:sid});
 }
+const mvNote=n=>String(n||'').replace(/\b(PJ|PS)-[\w-]+/g,(c,k)=>{const d=(k==='PJ'?S.sales:S.orders).find(x=>docNo(k,x)===c);return d?branchName(bOf(d)):c});
 const mvTx=m=>!!(m.saleId||/^(Afkir\/Rusak|Revisi stok|Penjualan|Diambil sebagian|Koreksi pengambilan|Keluar untuk pesanan)/.test(m.note||''));
 function mvStok(m){
   const it=item(m.itemId);if(!it)return '<div class="m">Stok saat ini: barang sudah dihapus</div>';
   const q=stockAt(it,st.branch),mn=+it.min||0,u=esc(it.unit||m.unit||''),cls=q<=0?'bad':(mn&&q<=mn?'low':'ok');
   if(st.mvEdit===m.id)return '<div class="m" style="margin-top:6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap">Stok saat ini: <input class="field" id="mv-ns" type="number" inputmode="numeric" value="'+q+'" style="width:110px;min-height:34px;padding:4px 8px"> '+u+' <button type="button" class="btn main sm" data-act="mvstoksave" data-id="'+m.id+'">Simpan</button><button type="button" class="btn sm" data-act="mvstokx">Batal</button>'+(mvTx(m)?'<div class="c" style="flex-basis:100%">Dikurangi = dicatat Afkir/Rusak. Ditambah = dicatat Revisi stok.</div>':'')+'</div>';
-  return '<div class="m" style="margin-top:3px">Stok saat ini: <span class="tag '+cls+'" style="margin-left:2px">'+q.toLocaleString('id-ID')+' '+u+(q<=0?' · habis':(cls==='low'?' · menipis':''))+'</span>'+(st.owner?' <button type="button" class="btn sm" data-act="mvstok" data-id="'+m.id+'">Edit</button>':'')+' <button type="button" class="btn sm" data-act="bkstok" data-id="'+esc(m.itemId||'')+'">Lihat buku stok</button></div>';
+  return '<div class="m" style="margin-top:3px">Stok saat ini: <span class="tag '+cls+'" style="margin-left:2px">'+q.toLocaleString('id-ID')+' '+u+(q<=0?' · habis':(cls==='low'?' · menipis':''))+'</span>'+(st.owner?' <button type="button" class="btn sm" data-act="mvstok" data-id="'+m.id+'">Edit</button>':'')+' <button type="button" class="btn sm" data-act="bkstok" data-id="'+esc(m.itemId||'')+'">Lihat buku stok</button> <button type="button" class="btn sm" data-act="afkir" data-id="'+esc(m.itemId||'')+'">Afkir</button></div>';
 }
 
 function bukuKet(note){
@@ -2030,7 +2031,7 @@ function renderMoves(){
   const list=B('moves').filter(m=>mvIn(m.t)).sort((a,b)=>b.t-a.t);
   const inn=sum(list.filter(m=>m.type==='masuk'),m=>m.qty),out=sum(list.filter(m=>m.type==='keluar'),m=>m.qty);
   $('#mv-sum').textContent=branchName(st.branch)+' · masuk '+inn.toLocaleString('id-ID')+' · keluar '+out.toLocaleString('id-ID');
-  $('#mv-list').innerHTML=list.length?list.slice(0,100).map(m=>'<div class="row2"><div><div class="n">'+esc(m.name)+'<span class="tag '+(m.type==='masuk'?'ok':'bad')+'">'+(m.type==='masuk'?'Masuk':'Keluar')+'</span></div><div class="m">'+fmtDate(m.t)+(m.note?' · '+esc(m.note):'')+'</div>'+mvStok(m)+'</div>'
+  $('#mv-list').innerHTML=list.length?list.slice(0,100).map(m=>'<div class="row2"><div><div class="n">'+esc(m.name)+'<span class="tag '+(m.type==='masuk'?'ok':'bad')+'">'+(m.type==='masuk'?'Masuk':'Keluar')+'</span></div><div class="m">'+fmtDate(m.t)+(m.note?' · '+esc(mvNote(m.note)):'')+'</div>'+mvStok(m)+'</div>'
     +'<div class="a"><span class="amt '+(m.type==='masuk'?'pos-amt':'neg-amt')+'">'+(m.type==='masuk'?'+':'−')+m.qty.toLocaleString('id-ID')+' '+esc(m.unit||'')+'</span>'
     +(st.owner?'<button class="btn sm danger" data-act="mvdel" data-id="'+m.id+'">'+(st.conf===m.id?'Yakin hapus?':'Hapus')+'</button>':'')+'</div></div>').join(''):'<div class="empty"><b>Belum ada catatan</b>Stok masuk dan keluar yang dicatat akan muncul di sini.</div>';
 }
@@ -3506,6 +3507,14 @@ document.addEventListener('click',async e=>{
     case 'hd':{const V=stokNilai(),nd=new Date(V.d.getFullYear(),V.d.getMonth(),V.d.getDate()+(+el.dataset.d));if(nd.getTime()>Date.now())break;st.hd=nd.getTime();renderHome();break}
     case 'hmnow':st.hm=null;renderHome();break;
     case 'bkstok':openBukuStok(id);break;
+    case 'afkir':{const it=item(id);if(!it){toast('Barang tidak ditemukan.');break}
+      modal('<div class="receipt" role="dialog" aria-label="Afkir barang"><h3 style="margin:0 0 4px">Afkir / barang rusak</h3><div class="c" style="margin-bottom:10px">'+esc(it.name)+' · '+esc(branchName(st.branch))+' · stok saat ini <b>'+stockAt(it,st.branch).toLocaleString('id-ID')+' '+esc(it.unit||'')+'</b></div><div class="form"><label>Jumlah yang diafkir<input class="field" id="af-q" type="number" inputmode="numeric" min="1" placeholder="0"></label><label style="grid-column:1/-1">Keterangan (boleh kosong)<input class="field" id="af-n" placeholder="mis. pecah saat bongkar"></label></div><div class="acts"><button class="btn main" data-act="afsave" data-id="'+esc(id)+'">Kurangi stok</button><button class="btn" data-act="closemodal">Batal</button></div></div>');
+      setTimeout(()=>{const q=$('#af-q');q&&q.focus()},50);break}
+    case 'afsave':{const it=item(id);if(!it)break;const q=parseInt($('#af-q').value,10),ket=($('#af-n').value||'').trim(),cur=stockAt(it,st.branch);
+      if(!(q>0)){toast('Isi jumlah afkir dengan angka lebih dari 0.');break}
+      if(q>cur){toast('Jumlah afkir melebihi stok ('+cur.toLocaleString('id-ID')+').');break}
+      const ok=await run(async()=>{await bump(it.id,-q,undefined,st.branch);await put('moves',uid(),{t:Date.now(),type:'keluar',itemId:it.id,name:it.name,qty:q,unit:it.unit||'',note:'Afkir/Rusak'+(ket?' · '+ket:''),branch:st.branch,log:true})},'Gagal mengurangi stok.');
+      if(ok){closeModal();toast('Stok dikurangi '+q.toLocaleString('id-ID')+' (afkir)');render()}break}
     case 'bksave':saveBukuImage();break;
     case 'bmv':{const ids=branchList().map(b=>b.id),i=ids.indexOf(id),j=i+(+el.dataset.d);if(i<0||j<0||j>=ids.length)break;[ids[i],ids[j]]=[ids[j],ids[i]];
       const ok=await run(async()=>{for(let k=0;k<ids.length;k++){const b=S.branches.find(x=>x.id===ids[k]);if(b&&b.ord!==k)await patch('branches',ids[k],{ord:k})}},'Urutan cabang gagal disimpan.');if(ok){render();openBranches()}break}
@@ -3929,7 +3938,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='fb-
     await b.commit();toast('Impor selesai: '+n.toLocaleString('id-ID')+' data.')}catch(x){toast('Impor gagal: '+((x&&x.code)||'error'))}});
 
 /* ---------- Pembaruan aplikasi (OTA lewat Firebase / manual) ---------- */
-const APP_VERSION='1.0.66';
+const APP_VERSION='1.0.68';
 const verCmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0?1:-1}return 0};
 const verOf=t=>{const m=/const APP_VERSION='(\d+(?:\.\d+){0,3})'/.exec(t||'');return m?m[1]:''};
 const b64enc=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s)};
