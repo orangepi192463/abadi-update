@@ -360,7 +360,7 @@ select.field{font-family:var(--f-body);text-align:left;width:190px;max-width:55%
   .cartbar,.scrim,.only-narrow{display:none!important}
 }
 .mx{position:sticky;top:0;float:right;z-index:6;width:34px;height:34px;margin:-10px -6px -24px 8px;padding:0;border:0;border-radius:9px;background:#d92d20;color:#fff;font:700 20px/1 Arial,sans-serif;cursor:pointer;display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.3)}
-.mx:hover{background:#b42318}.mx:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+.mx.mp{background:#fff;color:#1c1c1c;border:1px solid #d0d0d0;margin:-10px 40px -24px 8px;box-shadow:0 2px 8px rgba(0,0,0,.2)}.mx.mp:hover{background:#f0f0f0}.mx:hover{background:#b42318}.mx.mp:hover{background:#f0f0f0}.mx:focus-visible{outline:3px solid #fff;outline-offset:-3px}
 .modal{position:fixed;inset:0;z-index:70;display:grid;place-items:center;background:rgba(0,0,0,.5);padding:16px max(16px,env(safe-area-inset-right,0px)) 16px max(16px,env(safe-area-inset-left,0px))}
 .receipt{width:min(400px,100%);max-height:100%;overflow-y:auto;background:var(--paper);color:var(--paper-ink);border-radius:8px;padding:20px 18px;font-family:var(--f-mono);font-size:13px;box-shadow:0 12px 40px rgba(0,0,0,.35)}
 .receipt h3{font-family:var(--f-display);text-align:center;font-size:20px;margin:0}
@@ -779,7 +779,10 @@ function addMx(m){const r=m&&m.firstElementChild;if(!r||!r.classList||!r.classLi
   const b=document.createElement('button');b.type='button';b.className='mx';b.setAttribute('aria-label','Tutup');b.title='Tutup';b.textContent='\u2715';
   if(m.id==='modal')b.setAttribute('data-act','closemodal');
   else b.addEventListener('click',()=>{const c=[...m.querySelectorAll('button')].find(x=>x!==b);if(c)c.click();else m.remove()});
-  r.insertBefore(b,r.firstChild)}
+  r.insertBefore(b,r.firstChild);
+  if(m.id==='modal'&&r.querySelector('[data-act="dedit"]')){const pb=document.createElement('button');pb.type='button';pb.className='mx mp';pb.setAttribute('aria-label','Cetak');pb.title='Cetak';pb.setAttribute('data-act','dotp');
+    pb.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V3.5h10V9"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v6.5H7z"/></svg>';
+    b.after(pb)}}
 new MutationObserver(ms=>{for(const x of ms)x.addedNodes.forEach(n=>{if(n.nodeType===1&&n.classList.contains('modal'))addMx(n)})}).observe(document.body,{childList:true});
 function modal(html){const m=$('#modal');m.innerHTML=html;m.hidden=false;addMx(m)}
 function closeModal(){$('#modal').hidden=true;st.retur=null}
@@ -1628,7 +1631,7 @@ function showDocs(s,tab){
   modal('<div class="receipt" role="dialog" aria-label="Dokumen" style="font-family:var(--f-body);width:min(780px,100%)"><div class="seg2" role="group" aria-label="Dokumen"><button data-act="dtab" data-v="sp" aria-pressed="'+(!kw&&!sj)+'">'+(m.isOrd?'Surat Pesanan':'SP / Nota')+'</button><button data-act="dtab" data-v="kw" aria-pressed="'+kw+'">Kwitansi</button><button data-act="dtab" data-v="sj" aria-pressed="'+sj+'">Surat Jalan</button></div>'
     +(ed?'<div class="muted" style="font-size:12.5px;margin-top:8px">Mode edit: ketuk tulisan untuk memperbaikinya. Ketuk kotak centang untuk mengubah. Tekan <b>Selesai edit</b> bila sudah.</div>':'')
     +'<div id="docwrap" style="margin:10px 0;background:#fff;border-radius:6px;overflow:hidden;border:'+(ed?'2px dashed var(--accent)':'1px solid var(--line)')+'"><div id="docfit" style="width:720px;transform-origin:top left"'+(ed?' contenteditable="true" spellcheck="false"':'')+'>'+body+'</div></div>'
-    +'<div class="acts"><button class="btn'+(ed?' main':'')+'" data-act="dedit">'+(ed?'Selesai edit':'Edit tulisan')+'</button>'+(kept?'<button class="btn" data-act="dreset">Kembalikan asli</button>':'')+'<button class="btn main" data-act="dsave">Simpan gambar</button>'+'<button class="btn" data-act="dotp">Cetak Epson</button><button class="btn" data-act="struk">Struk kecil</button><button class="btn" data-act="closemodal">Tutup</button></div></div>');
+    +'<div class="acts"><button class="btn'+(ed?' main':'')+'" data-act="dedit">'+(ed?'Selesai edit':'Edit tulisan')+'</button>'+(kept?'<button class="btn" data-act="dreset">Kembalikan asli</button>':'')+'<button class="btn main" data-act="dsave">Simpan gambar</button>'+'<button class="btn" data-act="closemodal">Tutup</button></div></div>');
   st.docEditShown=ed;fitDoc();
 }
 document.addEventListener('input',e=>{if(e.target.closest&&e.target.closest('#docfit'))fitDoc()});
@@ -2460,7 +2463,7 @@ function rinciRows(){
   return rows;
 }
 function renderRinci(){
-  const rows=rinciRows(),pct=hppPct(),T=k=>sum(rows,r=>r[k]);
+  const rq=String(st.rq||'').trim().toLowerCase(),rows=rinciRows().filter(r=>!rq||String(r.who||'').toLowerCase().includes(rq)),pct=hppPct(),T=k=>sum(rows,r=>r[k]);
   const n=v=>Math.round(v).toLocaleString('id-ID'),dash=v=>v?n(v):'-';
   const pl={today:'Hari ini',['7d']:'7 hari terakhir',month:new Date().toLocaleDateString('id-ID',{month:'long',year:'numeric'}),all:'Semua periode'}[st.rp];
   const head=['Tanggal Nota Masuk','Tanggal Kirim','Nomor Nota','Nama Konsumen','Nama Item','Jenis Item','Merek','Qty Genteng','Qty Nok','Harga Jual','Ongkos Kirim','Sales','Potongan','Net Sales','HPP Asli','HPP+','Total Sesuai HPP','Selisih','Laba / Rugi'];
@@ -2475,7 +2478,7 @@ function renderRinci(){
     body+='<tr>'+c.map((v,i)=>i===19?'<td>'+v+'</td>':i<=1&&st.owner&&!st.ro&&!String(r.sid).startsWith('ord-')?'<td><button class="nota-b" data-act="tedit" data-k="'+(i?'kirim':'masuk')+'" data-id="'+esc(r.sid)+'" aria-label="Ubah '+(i?'tanggal kirim ':'tanggal nota masuk ')+esc(v)+'">'+esc(v)+' <span aria-hidden="true">&#9998;</span></button></td>':i===2&&st.owner&&!String(r.sid).startsWith('ord-')?'<td><button class="nota-b" data-act="notaedit" data-id="'+esc(r.sid)+'" aria-label="Ubah nomor nota '+esc(v)+'">'+esc(v)+' <span aria-hidden="true">&#9998;</span></button></td>':'<td'+(numCol(i)?' class="rn"':'')+'>'+esc(v)+'</td>').join('')+'</tr>';
   });
   return '<div class="panel"><div class="acts" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:10px"><div><h2 class="t" style="margin:0">Laba Rugi · '+esc(pl)+'</h2><div class="muted" style="font-size:13px">'+esc(allMode()?'Semua cabang':branchName(st.branch))+'</div></div>'
-    +'<label style="display:flex;gap:8px;align-items:center;font-size:13px">HPP+ (%) <input class="field" id="hpp-pct" inputmode="decimal" value="'+pct+'" style="width:64px"></label></div>'
+    +'<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><label style="display:flex;gap:8px;align-items:center;font-size:13px">Cari konsumen <input class="field" id="rq-q" type="search" placeholder="mis. eko" value="'+esc(st.rq||'')+'" style="width:160px"></label><label style="display:flex;gap:8px;align-items:center;font-size:13px">HPP+ (%) <input class="field" id="hpp-pct" inputmode="decimal" value="'+pct+'" style="width:64px"></label></div></div>'
     +'<div class="stats"><div class="stat"><small>Omset (net sales + ongkir)</small><b class="num">'+fmt(T('net')+T('ong'))+'</b></div><div class="stat"><small>Total sesuai HPP</small><b class="num">'+fmt(T('tot'))+'</b></div><div class="stat"><small>Laba / rugi</small><b class="num '+(T('laba')>=0?'pos-amt':'neg-amt')+'">'+fmt(T('laba'))+'</b></div></div>'
     +(rows.length?'<div class="rwrap"><table class="rtbl"><thead><tr>'+head.map((h,i)=>'<th'+(numCol(i)?' class="rn"':'')+'>'+h+'</th>').join('')+(canDel?'<th></th>':'')+'</tr><tr class="trow">'+tot.map((v,i)=>'<td'+(numCol(i)?' class="rn"':'')+'>'+v+'</td>').join('')+'</tr></thead><tbody>'+body+'</tbody></table></div>'
       :'<div class="empty"><b>Belum ada penjualan</b>Transaksi pada periode ini akan muncul di sini.</div>')
@@ -2662,6 +2665,7 @@ $('#u-body').addEventListener('change',e=>{
   else if(e.target.id==='saldo-acct'){st.saldoAcct=e.target.value;renderUang()}
 });
 $('#rp').addEventListener('change',e=>{st.rp=e.target.value;renderLap()});
+$('#r-body').addEventListener('input',e=>{if(e.target.id==='rq-q'){st.rq=e.target.value;const pos=e.target.selectionStart;renderLap();const n=$('#rq-q');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(x){}}}});
 $('#r-body').addEventListener('change',e=>{if(e.target.id==='hpp-pct'){const v=parseFloat(String(e.target.value).replace(',','.'));try{localStorage.setItem('tokoku-hpppct',String(v>=0?v:5))}catch(x){}setTimeout(renderLap,0)}});
 $('#rb').addEventListener('change',e=>{st.rb=e.target.value;st.open=null;renderLap()});
 $('#br').addEventListener('change',e=>{st.branch=e.target.value;try{localStorage.setItem('tokoku-branch',st.branch)}catch(x){}resetCart();st.bl=[];st.open=null;st.payOpen=null;closeCart();render()});
@@ -3938,7 +3942,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='fb-
     await b.commit();toast('Impor selesai: '+n.toLocaleString('id-ID')+' data.')}catch(x){toast('Impor gagal: '+((x&&x.code)||'error'))}});
 
 /* ---------- Pembaruan aplikasi (OTA lewat Firebase / manual) ---------- */
-const APP_VERSION='1.0.68';
+const APP_VERSION='1.0.70';
 const verCmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0?1:-1}return 0};
 const verOf=t=>{const m=/const APP_VERSION='(\d+(?:\.\d+){0,3})'/.exec(t||'');return m?m[1]:''};
 const b64enc=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s)};
