@@ -394,6 +394,10 @@ select.field{font-family:var(--f-body);text-align:left;width:190px;max-width:55%
 .agt td.tot{background:#e9eef3;color:#1d5c2e;font-weight:700;text-align:right}
 .agt tr.pay td{background:#ffd966;color:#8a1010;font-weight:700}
 .agt tr.pay td:first-child{font-size:11.5px;white-space:nowrap}
+.rpc{display:flex;justify-content:space-between;gap:10px}.rpc i{font-style:normal}
+.agt tr.sal td{padding:3px 6px}.agt th small{font-weight:700;display:block;border-top:1px solid #fff;margin-top:2px;padding-top:2px}
+.agh{display:flex;justify-content:space-between;align-items:center;gap:14px;background:#efefef;padding:14px 16px;margin-bottom:8px;border-bottom:2px solid #a04a73;color:#111}
+.agh-t{font:700 26px Arial,sans-serif}.agh-b{min-width:230px;font:13px Arial,sans-serif}.agh-b>div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #ddd;padding:2px 0}.agh-b i{font-style:italic}.agh-b b{font-size:15px}
 .agt td.neg{color:#9b1c1c;font-weight:700}
 .agt tr.sum td{background:#f3d7e4;font-weight:700}
 .agt.lr{min-width:1500px}.agt.lr td{background:#fff}.agt.lr tr.mrow td{background:#f8e9f0}.agt.lr tr.sum td{background:#f3d7e4}
@@ -1952,7 +1956,7 @@ async function logGudang(sale,sid,now,br,all){
   const gd=sale.org==='Gudang'||sale.org2==='Gudang';if(!gd&&!all)return;
   for(const i of sale.items)await put('moves',uid(),{t:now,type:'keluar',itemId:i.id,name:i.name,qty:i.qty,unit:(item(i.id)||{}).unit||'',note:'Penjualan '+docNo('PJ',{id:sid,t:now})+(gd?' · ambil dari gudang':'')+(!gd&&sale.org?' · ambil dari '+String(sale.org).toLowerCase():''),branch:br,log:true,saleId:sid});
 }
-const mvNote=n=>String(n||'').replace(/\b(PJ|PS)-[\w-]+/g,(c,k)=>{const d=(k==='PJ'?S.sales:S.orders).find(x=>docNo(k,x)===c);return d?branchName(bOf(d)):c});
+const mvNote=n=>String(n||'').replace(/\b(PJ|PS)-[\w-]+/g,(c,k)=>{const L=k==='PJ'?S.sales:S.orders;let d=L.find(x=>docNo(k,x)===c);if(!d){const f=L.filter(x=>String(x.id).slice(-3).toUpperCase()===c.slice(-3));if(f.length===1)d=f[0]}return d?branchName(bOf(d)):c});
 const mvTx=m=>!!(m.saleId||/^(Afkir\/Rusak|Revisi stok|Penjualan|Diambil sebagian|Koreksi pengambilan|Keluar untuk pesanan)/.test(m.note||''));
 function mvStok(m){
   const it=item(m.itemId);if(!it)return '<div class="m">Stok saat ini: barang sudah dihapus</div>';
@@ -1963,7 +1967,7 @@ function mvStok(m){
 
 function bukuKet(note){
   let t=String(note||'');
-  const so=c=>{const o=S.orders.find(x=>docNo('PS',x)===c);return 'SP '+(o?shortBr(branchName(bOf(o))):'')};
+  const so=c=>{let o=S.orders.find(x=>docNo('PS',x)===c);if(!o){const f=S.orders.filter(x=>String(x.id).slice(-3).toUpperCase()===c.slice(-3));if(f.length===1)o=f[0]}return 'SP '+(o?shortBr(branchName(bOf(o))):'')};
   t=t.replace(/^Diambil sebagian: pesanan (PS-[\w-]+)(?:\s*\(.*\))?$/,(a,c)=>'Diambil · '+so(c).trim());
   t=t.replace(/^Dikembalikan: pesanan (PS-[\w-]+)(?:\s*\(.*\))?$/,(a,c)=>'Dikembalikan · '+so(c).trim());
   t=t.replace(/\s+untuk pesanan PS-[\w-]+/,'');
@@ -2856,6 +2860,7 @@ function agPayEv(o){
     const ac=acctOf(c),tr=ac!=='kas'&&ac!=='kecil';
     const kind=c.cat==='DP Pesanan'?'DEPOSIT':'PELUNASAN';
     return{t:c.t,amt:c.amount,txt:kind+' UNTUK SJ TGL '+agD(o.t).toUpperCase()+' ('+docNo('PS',o)+') | '+(tr?'TRANSFER KE '+acctName(ac).toUpperCase():(ac==='kecil'?'TUNAI KE KAS KECIL':'TUNAI'))}})}
+const agRp=v=>'<div class="rpc"><i>Rp</i><span>'+(v<0?'-':'')+Math.abs(Math.round(v)).toLocaleString('id-ID')+'</span></div>';
 function agAR(){
   const os=agOrders().sort((a,b)=>a.t-b.t),ev=[];
   os.forEach(o=>{
@@ -2863,22 +2868,26 @@ function agAR(){
     agPayEv(o).forEach(p=>ev.push({k:1,t:p.t,p}));
   });
   ev.sort((a,b)=>a.t-b.t||a.k-b.k);
-  let saldo=0,tk=0,td=0,h='';
+  let saldo=0,tk=0,td=0,h='',qg=0,qn=0;
+  const sn=()=>'<tr class="pay sal"><td colspan="13"></td><td class="n '+(saldo<0?'neg':'')+'">'+agRp(saldo)+'</td></tr>';
   ev.forEach(e=>{
-    if(e.k===1){saldo+=e.p.amt;td+=e.p.amt;h+='<tr class="pay"><td class="c">'+esc(agD(e.p.t))+'</td><td colspan="10" class="c">'+esc(e.p.txt)+'</td><td class="n">'+fmt(e.p.amt)+'</td><td></td><td class="n '+(saldo<0?'neg':'')+'">'+fmt(saldo)+'</td></tr>';return}
-    const o=e.o,sl=o.saleId&&S.sales.find(x=>x.id===o.saleId),sj=(sl&&sl.sj)||docNo('PS',o),tr=((o.vehicle||'')+(o.org?' '+o.org:'')).toUpperCase().trim();
+    if(e.k===1){saldo+=e.p.amt;td+=e.p.amt;h+='<tr class="pay"><td class="c">'+esc(agD(e.p.t))+'</td><td colspan="10" class="c">'+esc(String(e.p.txt).replace(/\s*\(PS-[^)]*\)/,''))+'</td><td class="n">'+agRp(e.p.amt)+'</td><td></td><td class="n '+(saldo<0?'neg':'')+'">'+agRp(saldo)+'</td></tr>'+sn();return}
+    const o=e.o,sl=o.saleId&&S.sales.find(x=>x.id===o.saleId),sj=o.sj||(sl&&sl.sj)||docNo('PS',o),tr=((o.vehicle||'')+(o.org?' '+o.org:'')).toUpperCase().trim();
     const rows=o.items.map(i=>({i,it:item(i.id)||{},v:i.qty*i.price}));
     if(o.ongkir)rows.push({ong:true,v:o.ongkir});
     const n=rows.length+(o.discount?1:0);let first=true;
-    rows.forEach(r=>{saldo-=r.v;tk+=r.v;
+    rows.forEach(r=>{saldo-=r.v;tk+=r.v;if(!r.ong){if(NOKRE.test(r.i.name))qn+=r.i.qty;else qg+=r.i.qty}
       h+='<tr>'+(first?'<td class="c" rowspan="'+n+'">'+esc(agD(e.t))+'</td><td class="c" rowspan="'+n+'">'+esc(String(o.custName||'').toUpperCase())+'</td><td class="c" rowspan="'+n+'" style="color:#8a1010;font-weight:700">'+esc(sj)+'</td>':'')
-       +'<td class="c">'+esc(tr)+'</td>'+(r.ong?'<td></td><td><b>ONGKOS KIRIM</b></td><td></td><td></td><td></td><td class="n">'+fmt(r.v)+'</td>':'<td class="c"><b>'+esc(r.it.code||'')+'</b></td><td><b>'+esc(r.i.name)+'</b></td><td class="c"><b>'+(NOKRE.test(r.i.name)?'':r.i.qty.toLocaleString('id-ID'))+'</b></td><td class="c"><b>'+(NOKRE.test(r.i.name)?r.i.qty.toLocaleString('id-ID'):'')+'</b></td><td class="n">'+fmt(r.i.price)+'</td><td class="n">'+fmt(r.v)+'</td>')
-       +(first?'<td class="tot" rowspan="'+n+'">'+fmt(o.total||0)+'</td>':'')+'<td></td><td class="n">'+fmt(r.v)+'</td><td class="n '+(saldo<0?'neg':'')+'">'+fmt(saldo)+'</td></tr>';first=false});
-    if(o.discount){saldo+=o.discount;td+=o.discount;h+='<tr><td class="c">'+esc(tr)+'</td><td></td><td colspan="5"><b>POTONGAN HARGA</b></td><td class="n">'+fmt(o.discount)+'</td><td></td><td class="n '+(saldo<0?'neg':'')+'">'+fmt(saldo)+'</td></tr>'}
+       +'<td class="c">'+esc(tr)+'</td>'+(r.ong?'<td></td><td><b>ONGKOS KIRIM</b></td><td></td><td></td><td></td><td class="n">'+agRp(r.v)+'</td>':'<td class="c"><b>'+esc(r.it.code||'')+'</b></td><td><b>'+esc(String(r.i.name).toUpperCase())+'</b></td><td class="c"><b>'+(NOKRE.test(r.i.name)?'':r.i.qty.toLocaleString('id-ID'))+'</b></td><td class="c"><b>'+(NOKRE.test(r.i.name)?r.i.qty.toLocaleString('id-ID'):'')+'</b></td><td class="n">'+agRp(r.i.price)+'</td><td class="n">'+agRp(r.v)+'</td>')
+       +(first?'<td class="tot" rowspan="'+n+'">'+agRp(o.total||0)+'</td>':'')+'<td></td><td class="n">'+agRp(r.v)+'</td><td class="n '+(saldo<0?'neg':'')+'">'+agRp(saldo)+'</td></tr>';first=false});
+    if(o.discount){saldo+=o.discount;td+=o.discount;h+='<tr><td class="c">'+esc(tr)+'</td><td></td><td colspan="5"><b>POTONGAN HARGA</b></td><td class="n">'+agRp(o.discount)+'</td><td></td><td class="n '+(saldo<0?'neg':'')+'">'+agRp(saldo)+'</td></tr>'}
+    h+=sn();
   });
   const owed=os.reduce((a,o)=>a+ordOwed(o),0),sys=-saldo;
-  return{h,saldo,tk,td,owed,diff:Math.round(sys-owed),n:os.length}
+  return{h,saldo,tk,td,owed,diff:Math.round(sys-owed),n:os.length,qg,qn}
 }
+function agHead(R){const v=st.agv||{};return '<div class="agh"><div class="agh-t">'+esc(String(v.name||'').toUpperCase())+'</div><div class="agh-b"><div><i>Omset :</i><b>'+(R.qg+R.qn).toLocaleString('id-ID')+'</b></div><div><i>Penjualan :</i><b>'+agRp(R.tk)+'</b></div></div></div>'}
+const AGTH='<thead><tr><th>TGL</th><th>SP</th><th>NOMOR<br>SURAT JALAN</th><th>TRUCK</th><th>CODE</th><th>NAMA ITEM</th><th>GTG<br><small>@G</small></th><th>NOK/ACC<br><small>@N</small></th><th>HARGA</th><th>NILAI<br>PEMBELIAN<br><small>@T</small></th><th>TOTAL NILAI<br>PEMBELIAN</th><th>DEBIT</th><th>KREDIT</th><th>SALDO</th></tr></thead>';
 function agLR(){
   const v=st.agv,pct=agPct()/100,os=agOrders().filter(o=>o.status==='selesai');
   const mk=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
@@ -2940,12 +2949,12 @@ async function saveCardImage(hid,opt){
 async function agImage(){
   const v=st.agv,box=$('#kr-detail');if(!v)return;const tabs=[...box.querySelectorAll('.agw')];if(!tabs.length){toast('Belum ada tabel untuk disimpan.');return}
   let css='';try{[...document.styleSheets].forEach(ss=>{try{[...ss.cssRules].forEach(r=>{if(r.selectorText&&r.selectorText.includes('.agt'))css+=r.cssText})}catch(e){}})}catch(e){}
-  let head,sub;
-  if(v.tab==='ar'){const R=agAR();head=String(v.name||'').toUpperCase();sub='Laporan agen (AR) \u00b7 per '+agD(Date.now())+' \u00b7 Saldo '+fmt(R.saldo)+(R.saldo<0?' (hutang agen)':'')}
+  let head,sub,arH='';
+  if(v.tab==='ar'){const R=agAR();head=String(v.name||'').toUpperCase();sub='';arH=agHead(R)}
   else{const sel=v.mon||'',mm=sel?new Date(+sel.slice(0,4),+sel.slice(5,7)-1,1).toLocaleDateString('id-ID',{month:'long',year:'numeric'}):'';head=String(v.name||'').toUpperCase();sub='Laba rugi agen \u00b7 '+mm+' \u00b7 HPP+ '+agPct()+'%'}
   const w=Math.max(...tabs.map(t=>t.querySelector('table').scrollWidth))+24;
   const host=document.createElement('div');host.style.cssText='position:fixed;left:-20000px;top:0;width:'+w+'px';
-  host.innerHTML='<div style="font-family:Arial,Helvetica,sans-serif;background:#fff;color:#111;padding:12px;width:'+w+'px;box-sizing:border-box"><style>'+css+'</style><div style="font:700 22px Arial,sans-serif">'+esc(head)+'</div><div style="font:13px Arial,sans-serif;color:#555;margin:2px 0 10px">'+esc(sub)+'</div>'+tabs.map(t=>'<div style="margin-bottom:12px">'+t.querySelector('table').outerHTML+'</div>').join('')+'</div>';
+  host.innerHTML='<div style="font-family:Arial,Helvetica,sans-serif;background:#fff;color:#111;padding:12px;width:'+w+'px;box-sizing:border-box"><style>'+css+'</style>'+(arH||('<div style="font:700 22px Arial,sans-serif">'+esc(head)+'</div><div style="font:13px Arial,sans-serif;color:#555;margin:2px 0 10px">'+esc(sub)+'</div>'))+tabs.map(t=>'<div style="margin-bottom:12px">'+t.querySelector('table').outerHTML+'</div>').join('')+'</div>';
   document.body.appendChild(host);
   try{
     const node=host.firstElementChild,h=node.offsetHeight,sc=Math.max(1,Math.min(2,12000/h,12000/w)),xml=new XMLSerializer().serializeToString(node);
@@ -2967,9 +2976,8 @@ function renderAgv(){
   let h='<div class="bar" style="margin-bottom:10px;gap:8px;flex-wrap:wrap"><button class="btn sm" data-act="agback">&larr; Kembali</button><div class="seg2" role="group" aria-label="Laporan agen">'+tabs.map(t=>'<button data-act="agtab" data-v="'+t[0]+'" aria-pressed="'+(v.tab===t[0])+'">'+t[1]+'</button>').join('')+'</div><button class="btn sm main" data-act="agimg">Simpan gambar</button></div>';
   if(v.tab==='ar'){
     const R=agAR();
-    h+='<div class="panel" style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-end"><div><div class="muted" style="font-size:12px">Laporan agen (AR)</div><h2 class="t" style="margin:0">'+esc(String(v.name||'').toUpperCase())+'</h2></div><div style="text-align:right"><div class="muted" style="font-size:12px">Saldo (minus = hutang agen)</div><b class="num '+(R.saldo<0?'neg-amt':'pos-amt')+'" style="font-size:20px">'+fmt(R.saldo)+'</b></div></div>'
-      +'<div class="muted" style="font-size:12.5px;margin-top:6px">Total pembelian '+fmt(R.tk)+' &middot; Total pembayaran '+fmt(R.td)+' &middot; '+R.n+' pesanan</div>'+(R.diff?'<div class="muted" style="font-size:12.5px;margin-top:4px">Catatan: ada selisih '+fmt(Math.abs(R.diff))+' dengan sisa kredit di sistem (kemungkinan karena penyesuaian manual).</div>':'')+'</div>';
-    h+=R.h?'<div class="agw"><table class="agt"><thead><tr><th>TGL</th><th>SP</th><th>NOMOR<br>SURAT JALAN</th><th>TRUCK</th><th>CODE</th><th>NAMA ITEM</th><th>GTG</th><th>NOK/ACC</th><th>HARGA</th><th>NILAI<br>PEMBELIAN</th><th>TOTAL NILAI<br>PEMBELIAN</th><th>DEBIT</th><th>KREDIT</th><th>SALDO</th></tr></thead><tbody>'+R.h+'</tbody></table></div>':'<div class="empty"><b>Belum ada transaksi</b>Belum ada pengiriman atau pembayaran untuk agen ini.</div>';
+    h+='<div class="panel" style="margin-bottom:10px">'+agHead(R)+'<div class="muted" style="font-size:12.5px;margin-top:6px">Saldo '+fmt(R.saldo)+(R.saldo<0?' (hutang agen)':'')+' &middot; Total pembelian '+fmt(R.tk)+' &middot; Total pembayaran '+fmt(R.td)+' &middot; '+R.n+' pesanan</div>'+(R.diff?'<div class="muted" style="font-size:12.5px;margin-top:4px">Catatan: ada selisih '+fmt(Math.abs(R.diff))+' dengan sisa kredit di sistem (kemungkinan karena penyesuaian manual).</div>':'')+'</div>';
+    h+=R.h?'<div class="agw"><table class="agt">'+AGTH.replace('@G',String(R.qg.toLocaleString('id-ID'))).replace('@N',String(R.qn.toLocaleString('id-ID'))).replace('@T',fmt(R.tk))+'<tbody>'+R.h+'</tbody></table></div>':'<div class="empty"><b>Belum ada transaksi</b>Belum ada pengiriman atau pembayaran untuk agen ini.</div>';
   }else{
     const L=agLR(),mons=Object.keys(L.agg),all=[];for(let m=1;m<=12;m++)all.push(L.yy+'-'+String(m).padStart(2,'0'));
     const mn=k=>new Date(+k.slice(0,4),+k.slice(5,7)-1,1).toLocaleDateString('id-ID',{month:'long',year:'numeric'});
@@ -3942,7 +3950,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='fb-
     await b.commit();toast('Impor selesai: '+n.toLocaleString('id-ID')+' data.')}catch(x){toast('Impor gagal: '+((x&&x.code)||'error'))}});
 
 /* ---------- Pembaruan aplikasi (OTA lewat Firebase / manual) ---------- */
-const APP_VERSION='1.0.70';
+const APP_VERSION='1.0.72';
 const verCmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0?1:-1}return 0};
 const verOf=t=>{const m=/const APP_VERSION='(\d+(?:\.\d+){0,3})'/.exec(t||'');return m?m[1]:''};
 const b64enc=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s)};
