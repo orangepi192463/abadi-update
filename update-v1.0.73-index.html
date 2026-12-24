@@ -493,6 +493,7 @@ select.field{font-family:var(--f-body);text-align:left;width:190px;max-width:55%
           <div class="row" id="m2row" hidden><label for="m2">Sisanya dibayar lewat</label><select class="field" id="m2"><option>Transfer</option><option>QRIS</option></select></div>
           <div class="row" id="bankrow" hidden><label for="bank">Transfer ke bank</label><select class="field" id="bank"></select></div>
           <label class="fl" id="duerow" hidden>Jatuh tempo pembayaran (opsional)<input class="field fw" id="c-due" type="date"></label>
+          <div class="row" id="cashacctrow" hidden><label for="cashacct">Tunai masuk ke</label><select class="field" id="cashacct"><option value="kas">Kas Penjualan (kantor)</option><option value="kecil">Kas Kecil</option></select></div>
           <div id="cashbox">
             <div class="row"><label for="cash" id="cash-l">Uang diterima</label><input class="field" id="cash" inputmode="numeric" placeholder="0" autocomplete="off"></div>
             <div class="quick" id="quick"></div><div class="chg" id="chg"></div>
@@ -1436,7 +1437,7 @@ const hasCust=()=>!!(st.cust||($('#c-name')&&$('#c-name').value.trim()));
 function updatePay(){
   const t=totals(),tunai=st.method==='Tunai',kredit=st.method==='Kredit',campur=st.method==='Campur',m2=($('#m2')||{}).value||'Transfer';
   $('#sub').textContent=fmt(t.sub);$('#total').textContent=fmt(t.total);$('#ongkir-row').hidden=st.ship!=='kirim';$('#ongkir-v').textContent=fmt(t.ongkir);
-  $('#cashbox').hidden=!(tunai||kredit||campur);$('#m2row').hidden=!campur;
+  $('#cashbox').hidden=!(tunai||kredit||campur);$('#cashacctrow').hidden=!(tunai||campur||(kredit&&st.cash>0));$('#m2row').hidden=!campur;
   {const br=$('#bankrow');br.hidden=!(st.method==='Transfer'||(campur&&m2==='Transfer'));if(!$('#bank').options.length)fillSel($('#bank'),ACCTS.filter(a=>!['kecil','kas','bcam'].includes(a[0])).map(a=>[a[0],a[1]]));if(st.bank)$('#bank').value=st.bank}
   $('#cash-l').textContent=kredit?'Uang muka (opsional)':campur?'Dibayar tunai di kantor':'Uang diterima';$('#duerow').hidden=!kredit;
   $$('#methods button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===st.method)));
@@ -1489,12 +1490,13 @@ async function checkout(){
     subtotal:t.sub,discount:t.disc,total:t.total,method:st.method,paid,change:tunai?paidIn-t.total:0,due:t.total-paid};
   if(kredit&&$('#c-due')&&$('#c-due').value)sale.dueDate=$('#c-due').value;
   const bankAcct=st.method==='Transfer'?($('#bank').value||'bca'):'';if(bankAcct)sale.bank=bankAcct;
+  const cashAc=($('#cashacct')&&$('#cashacct').value)||'kas';
   const bank2=campur&&m2==='Transfer'?($('#bank').value||'bca'):'';
   if(campur){sale.pay1={m:'Tunai',amt:st.cash};sale.pay2={m:m2,amt:t.total-st.cash,bank:bank2}}
   $('#pay').disabled=true;
   try{await put('sales',id,sale)}catch(e){toast('Transaksi gagal disimpan. Coba lagi.');updatePay();return}
   let fail=false;
-  try{if(campur){await cashEntry(now,'in',st.cash,'Penjualan',docNo('PJ',{id,t:now}),id,undefined,'kas');await cashEntry(now,'in',t.total-st.cash,'Penjualan',docNo('PJ',{id,t:now}),id,undefined,bank2||acctForMethod(m2))}else await cashEntry(now,'in',paid,'Penjualan',docNo('PJ',{id,t:now}),id,undefined,bankAcct||acctForMethod(st.method))}catch(e){fail=true}
+  try{if(campur){await cashEntry(now,'in',st.cash,'Penjualan',docNo('PJ',{id,t:now}),id,undefined,cashAc);await cashEntry(now,'in',t.total-st.cash,'Penjualan',docNo('PJ',{id,t:now}),id,undefined,bank2||acctForMethod(m2))}else await cashEntry(now,'in',paid,'Penjualan',docNo('PJ',{id,t:now}),id,undefined,bankAcct||((tunai||kredit)?cashAc:acctForMethod(st.method)))}catch(e){fail=true}
   for(const l of t.lines){try{await bump(l.p.id,-l.qty)}catch(e){fail=true}}
   try{await logGudang(sale,id,now,st.branch,true)}catch(e){fail=true}
   resetCart();closeCart();
@@ -3950,7 +3952,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='fb-
     await b.commit();toast('Impor selesai: '+n.toLocaleString('id-ID')+' data.')}catch(x){toast('Impor gagal: '+((x&&x.code)||'error'))}});
 
 /* ---------- Pembaruan aplikasi (OTA lewat Firebase / manual) ---------- */
-const APP_VERSION='1.0.72';
+const APP_VERSION='1.0.73';
 const verCmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0?1:-1}return 0};
 const verOf=t=>{const m=/const APP_VERSION='(\d+(?:\.\d+){0,3})'/.exec(t||'');return m?m[1]:''};
 const b64enc=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s)};
