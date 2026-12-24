@@ -1445,7 +1445,7 @@ function updatePay(){
   const chg=$('#chg');chg.className='chg';chg.textContent='';
   if(tunai&&t.total>0){
     if(st.cash>=t.total){chg.className='chg ok';chg.textContent='Kembalian '+fmt(st.cash-t.total)}
-    else if(st.cash>0){chg.className='chg short';chg.textContent='Kurang '+fmt(t.total-st.cash)}
+    else if(st.cash>0){chg.className='chg short';chg.innerHTML='Kurang '+fmt(t.total-st.cash)+' <button class="btn sm" type="button" data-act="splitpay" data-v="QRIS">Sisanya QRIS</button> <button class="btn sm" type="button" data-act="splitpay" data-v="Transfer">Sisanya Transfer</button>'}
   }else if(campur&&t.total>0){
     if(st.cash>0&&st.cash<t.total){chg.className='chg ok';chg.textContent='Tunai '+fmt(st.cash)+' + '+m2+' '+fmt(t.total-st.cash)}
     else{chg.className='chg short';chg.textContent=st.cash>=t.total?'Tunai sudah menutup total. Pilih metode Tunai.':'Isi jumlah tunai (kurang dari total). Sisanya lewat '+m2}
@@ -3366,6 +3366,7 @@ document.addEventListener('click',async e=>{
     case 'dec':addCart(id,-1);break;
     case 'cat':st.cat=el.dataset.c;renderGrid();break;
     case 'method':st.method=el.dataset.m;updatePay();break;
+    case 'splitpay':st.method='Campur';{const m=$('#m2');if(m)m.value=el.dataset.v}updatePay();break;
     case 'priceReset':if(st.pr)delete st.pr[el.dataset.id];renderCart();break;
     case 'ship':st.ship=el.dataset.v;renderShip();break;
     case 'okuse':{const T=okTarif(),v=el.dataset.v,est=okCalc(T[v],st.okKm||0);if(!est)break;st.tab='kasir';st.ktab='kasir';render();st.ship='kirim';st.veh=v;st.ongkir=est;$('#c-ongkir').value=String(est);renderShip();renderCart();toast('Ongkir '+v+' '+fmt(est)+' dipakai di Kasir');window.scrollTo(0,0);break}
@@ -3952,7 +3953,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='fb-
     await b.commit();toast('Impor selesai: '+n.toLocaleString('id-ID')+' data.')}catch(x){toast('Impor gagal: '+((x&&x.code)||'error'))}});
 
 /* ---------- Pembaruan aplikasi (OTA lewat Firebase / manual) ---------- */
-const APP_VERSION='1.0.73';
+const APP_VERSION='1.0.74';
 const verCmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0?1:-1}return 0};
 const verOf=t=>{const m=/const APP_VERSION='(\d+(?:\.\d+){0,3})'/.exec(t||'');return m?m[1]:''};
 const b64enc=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s)};
