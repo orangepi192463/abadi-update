@@ -1042,27 +1042,22 @@ function okSave(v){try{localStorage.setItem('tokoku-tarif',JSON.stringify(v))}ca
 const okCalc=(t,km)=>km>0?Math.round(t.base+Math.max(0,km-t.bkm)*t.pkm):0;
 const sjcPick=(d,br)=>{const m={};(d.pick||[]).forEach(r=>(r.items||[]).forEach(i=>{if(i.b===br)m[i.name]=(m[i.name]||0)+(i.qty||0)}));return Object.keys(m).map(k=>k+' ×'+m[k].toLocaleString('id-ID')).join(', ')};
 const sjcHit=(d,br)=>d.reqBr===br||!!sjcPick(d,br);
-function sjcRows(br){
-  const ag=new Set(S.branches.filter(b=>b.noHome).map(b=>b.id)),L=[],done=new Set();
-  S.orders.forEach(o=>{if(o.status==='batal'||!ag.has(bOf(o))||!sjcHit(o,br))return;if(o.saleId)done.add(o.saleId);L.push({k:'o',d:o,t:o.t})});
-  S.sales.forEach(x=>{if(x.type!=='jual'||done.has(x.id)||!ag.has(bOf(x))||!sjcHit(x,br)||x.orderId)return;L.push({k:'s',d:x,t:x.t})});
+function sjcRows(){
+  const L=[];S.orders.forEach(o=>{if(o.status==='baru'||o.status==='siap')L.push({k:'o',d:o,t:o.t})});
   return L.sort((a,b)=>b.t-a.t);
 }
 function renderSjc(){
   const el=$('#sjc-body');if(!el)return;
-  const eb=st.role==='karyawan'?empBranch():'',bl=branchList().filter(b=>!b.noHome);
-  const br=eb||st.sjb||((bl.find(b=>/candi/i.test(b.name))||bl[0]||{}).id)||'';
-  const rows=sjcRows(br).slice(0,60);
-  let h='<h2 style="margin:0 0 4px">Cetak surat jalan</h2><p class="muted" style="font-size:13px;margin:0 0 10px">Pesanan agen yang barangnya diambil di kantor ini. Pilih pesanan lalu cetak Surat Jalan.</p>';
-  h+=eb?'<div style="font-weight:700;margin-bottom:8px">Kantor: '+esc(branchName(br))+'</div>':'<label style="display:block;font-size:13px;margin-bottom:8px">Barang diambil di kantor<select data-sjb style="width:100%">'+bl.map(b=>'<option value="'+esc(b.id)+'"'+(b.id===br?' selected':'')+'>'+esc(b.name)+'</option>').join('')+'</select></label>';
+  const rows=sjcRows().slice(0,200);
+  let h='<h2 style="margin:0 0 4px">Cetak surat jalan</h2><p class="muted" style="font-size:13px;margin:0 0 10px">Semua pesanan di sistem yang belum terkirim, dari seluruh cabang. Pilih pesanan lalu cetak Surat Jalan.</p>';
   h+='<input class="field" id="sjc-q" data-sjq placeholder="Cari nama agen / konsumen / barang" style="width:100%;margin-bottom:10px">';
-  if(!rows.length)h+='<p class="muted">Belum ada pesanan agen yang ambil barang di '+esc(branchName(br))+'.</p>';
+  if(!rows.length)h+='<p class="muted">Tidak ada pesanan yang belum terkirim.</p>';
   rows.forEach(r=>{const d=r.d,o=r.k==='o',nm=d.custName||branchName(bOf(d)),ag=branchName(bOf(d)),tot=d.total||0;
     const sl=o&&d.saleId?S.sales.find(z=>z.id===d.saleId):null,stt=o?(OSTAT[d.status]||[d.status])[0]:'Selesai';
-    const its=(d.items||[]).map(i=>i.name+' ×'+(i.qty||0).toLocaleString('id-ID')).join(', '),pk=sjcPick(d,br);
+    const its=(d.items||[]).map(i=>i.name+' ×'+(i.qty||0).toLocaleString('id-ID')).join(', '),pk=(d.pick||[]).length?[...new Set((d.pick||[]).flatMap(r=>(r.items||[]).map(i=>branchName(i.b))))].join(', '):'';
     h+='<div class="sjc-r" data-s="'+esc((ag+' '+nm+' '+its).toLowerCase())+'" style="border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px;display:grid;gap:4px">'
      +'<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b style="overflow-wrap:anywhere">'+esc(ag)+(d.custName&&d.custName!==ag?' · '+esc(d.custName):'')+'</b><span class="muted" style="font-size:12.5px">'+esc(stt)+' · '+fmtDate(d.t)+'</span></div>'
-     +'<div class="muted" style="font-size:13px;overflow-wrap:anywhere">'+esc(its)+'</div>'+(pk?'<div style="font-size:13px;overflow-wrap:anywhere"><b>Diambil di '+esc(branchName(br))+':</b> '+esc(pk)+'</div>':'')
+     +'<div class="muted" style="font-size:13px;overflow-wrap:anywhere">'+esc(its)+'</div>'+(pk?'<div style="font-size:13px;overflow-wrap:anywhere"><b>Diambil di:</b> '+esc(pk)+'</div>':'')
      +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="font-size:13px">'+fmt(tot)+'</span><button class="btn main" data-act="sjc" data-k="'+r.k+'" data-id="'+esc(d.id)+'">Cetak surat jalan</button></div></div>'});
   el.innerHTML=h;
 }
@@ -3954,7 +3949,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='fb-
     await b.commit();toast('Impor selesai: '+n.toLocaleString('id-ID')+' data.')}catch(x){toast('Impor gagal: '+((x&&x.code)||'error'))}});
 
 /* ---------- Pembaruan aplikasi (OTA lewat Firebase / manual) ---------- */
-const APP_VERSION='1.0.76';
+const APP_VERSION='1.0.77';
 const verCmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0?1:-1}return 0};
 const verOf=t=>{const m=/const APP_VERSION='(\d+(?:\.\d+){0,3})'/.exec(t||'');return m?m[1]:''};
 const b64enc=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s)};
