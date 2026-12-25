@@ -80,6 +80,7 @@ button{cursor:pointer}
 .sync{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px;min-width:0}
 .sync i{width:7px;height:7px;border-radius:50%;background:var(--good);flex:none}
 .sync.local i{background:var(--warn)}
+.sync.upd{cursor:pointer;color:#c2281f;font-weight:700}.sync.upd i{width:10px;height:10px;background:#e5342b;box-shadow:0 0 0 3px rgba(229,52,43,.28)}
 .hdr{display:flex;align-items:center;gap:8px;min-width:0}
 .hdr select{padding:6px 10px;border:1px solid var(--line);border-radius:9px;background:var(--surface);max-width:44vw;font-weight:600}
 @media (max-width:519px){.sync span{display:none}.brandwrap{flex:1 1 0}.hdr{flex:none;gap:6px}.hdr select{max-width:34vw}}
@@ -771,7 +772,10 @@ async function cashEntry(t,dir,amount,cat,note,ref,branch,acct,tf,qty){
 }
 function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>{t.hidden=true},2800)}
 function banner(m){const b=$('#banner');if(m){b.textContent=m;b.hidden=false}else b.hidden=true}
-function setSync(local){const s=$('#sync');s.className='sync'+(local?' local':'');s.lastChild.textContent=local?'Tersimpan di perangkat ini saja':'Tersimpan otomatis'}
+window.__setSync=function(l){setSync(l)};
+function setSync(local){if(local!==undefined)window.__syncLocal=!!local;local=!!window.__syncLocal;const s=$('#sync'),nv=window.__upAvail||'';s.className='sync'+(local?' local':'')+(nv?' upd':'');
+  const ver='v'+(typeof APP_VERSION!=='undefined'?APP_VERSION:CHANGELOG[0].v);s.lastChild.textContent=ver+(nv?' \u00b7 update v'+nv:local?' \u00b7 lokal':'');
+  if(nv){s.dataset.act='upcheck';s.title='Ada versi baru ('+nv+'). Ketuk untuk memasang.'}else{delete s.dataset.act;s.title=local?'Data hanya tersimpan di perangkat ini':'Tersimpan otomatis'}}
 const THEMES=[['biru','Biru (standar)','#1F4FBF'],['hijau','Hijau','#17703F'],['teal','Teal','#0F766E'],['ungu','Ungu','#6D3FC0'],['merah','Merah','#B3261E'],['oranye','Oranye','#B45309'],['pink','Pink','#BE185D'],['abu','Abu-abu','#374151']];
 function applyAccent(id){const r=document.documentElement;if(id&&id!=='biru'&&THEMES.some(t=>t[0]===id))r.setAttribute('data-accent',id);else r.removeAttribute('data-accent')}
 function curAccent(){let v='biru';try{v=localStorage.getItem('tokoku-accent')||'biru'}catch(e){}return THEMES.some(t=>t[0]===v)?v:'biru'}
@@ -885,6 +889,7 @@ const myGudang=()=>{const m=S.profiles.find(x=>x.id===myPid());return m&&m.gudan
 const empBranch=()=>{if(st.role!=='karyawan')return '';const g=myGudang();return g&&S.branches.some(b=>b.id===g)||g===DEF&&!S.branches.length?g:''};
 function getProfile(){let v={};try{v=JSON.parse(localStorage.getItem(st.owner?'tokoku-profile-pemilik':'tokoku-profile')||'{}')||{}}catch(e){v={}}return v}
 const CHANGELOG=[
+ {v:'1.0.80',d:'25 Des 2026',n:['Pojok kanan atas kini menampilkan versi aplikasi yang berjalan; bubble merah "update vX" muncul jika ada update yang belum terpasang (ketuk untuk memasang)'],f:[]},
  {v:'1.0.78',d:'25 Des 2026',n:['Menu Akun → "Apa yang baru": daftar update + tombol bagikan ke WhatsApp'],f:[]},
  {v:'1.0.77',d:'25 Des 2026',n:['Cetak surat jalan: tampil semua pesanan yang belum terkirim dari seluruh cabang'],f:['Kolom pilihan & isian yang tulisannya tidak terbaca di tema terang sudah diperbaiki']},
  {v:'1.0.74',d:'24 Des 2026',n:['Kasir: jika tunai kurang dari total, muncul tombol "Sisanya QRIS" / "Sisanya Transfer" (bayar campur 1 klik)'],f:[]},
@@ -3964,7 +3969,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='fb-
     await b.commit();toast('Impor selesai: '+n.toLocaleString('id-ID')+' data.')}catch(x){toast('Impor gagal: '+((x&&x.code)||'error'))}});
 
 /* ---------- Pembaruan aplikasi (OTA lewat Firebase / manual) ---------- */
-const APP_VERSION='1.0.79';
+const APP_VERSION='1.0.80';
 const verCmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0?1:-1}return 0};
 const verOf=t=>{const m=/const APP_VERSION='(\d+(?:\.\d+){0,3})'/.exec(t||'');return m?m[1]:''};
 const b64enc=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s)};
@@ -3990,8 +3995,8 @@ async function upCheck(manual){
     let snap;try{snap=await fbFs.doc('appupdate/current').get({source:'server'})}catch(e){snap=await fbFs.doc('appupdate/current').get()}
     let d=snap&&snap.exists?snap.data():null;
     const w=await upWeb();if(w&&(!d||!d.version||verCmp(w.version,d.version)>0))d=w;
-    if(!d||!d.version||verCmp(d.version,APP_VERSION)<=0){if(manual)toast(w||!upWebErr?'Aplikasi sudah versi terbaru ('+APP_VERSION+').':upWebErr);return}
-    upPending=d;
+    if(!d||!d.version||verCmp(d.version,APP_VERSION)<=0){window.__upAvail='';try{setSync()}catch(e){}if(manual)toast(w||!upWebErr?'Aplikasi sudah versi terbaru ('+APP_VERSION+').':upWebErr);return}
+    upPending=d;window.__upAvail=d.version;try{setSync()}catch(e){}
     await upApply();
   }catch(e){if(manual)toast('Tidak bisa memeriksa pembaruan. Periksa internet.')}
 }
