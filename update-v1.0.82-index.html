@@ -736,7 +736,7 @@ const COLS=['items','partners','sales','purchases','payments','cash','branches',
 const S={items:[],partners:[],sales:[],purchases:[],payments:[],cash:[],branches:[],moves:[],orders:[],profiles:[],transfers:[],absen:[],config:[]};
 const st={ktab:'kasir',of:'aktif',oform:{open:false,lines:[],last:''},btab:'daftar',mvf:'7d',owner:false,roleReady:false,tab:'kasir',view:'grid',sort:'az',branch:'pusat',rb:'cur',cart:{},cust:'',method:'Tunai',discount:0,cash:0,q:'',cat:'Semua',loaded:false,fresh:false,
   editItem:null,iq:'',editPartner:null,mtype:'customer',bl:[],ut:'kas',payOpen:null,rtype:'jual',rp:'today',conf:null,open:null,retur:null,receipt:null};
-const NAV=[['home','Home'],['kasir','Kasir'],['beli','Beli'],['barang','Barang'],['mitra','Mitra'],['uang','Keuangan'],['absen','Absensi'],['lap','Laporan'],['akun','Akun'],['sjc','Cetak surat jalan'],['ongkir','Cek Ongkir'],['kalk','Kalkulator']];
+const NAV=[['home','Home'],['kasir','Kasir'],['beli','Beli'],['barang','Barang'],['mitra','Mitra'],['uang','Keuangan'],['absen','Absensi'],['lap','Laporan'],['akun','Akun'],['sjc','Cetak SP/KW/SJ'],['ongkir','Cek Ongkir'],['kalk','Kalkulator']];
 const SAMPLE_ITEMS=[
  ['BRG001','Beras Premium 5 kg','Sembako','sak',58000,64000,62000,24,6],['BRG002','Minyak Goreng 1 L','Sembako','btl',15500,17500,17000,40,10],
  ['BRG003','Gula Pasir 1 kg','Sembako','kg',14000,16000,15500,35,10],['BRG004','Telur Ayam 1 kg','Sembako','kg',27000,30000,29000,18,8],
@@ -890,6 +890,7 @@ const myGudang=()=>{const m=S.profiles.find(x=>x.id===myPid());return m&&m.gudan
 const empBranch=()=>{if(st.role!=='karyawan')return '';const g=myGudang();return g&&S.branches.some(b=>b.id===g)||g===DEF&&!S.branches.length?g:''};
 function getProfile(){let v={};try{v=JSON.parse(localStorage.getItem(st.owner?'tokoku-profile-pemilik':'tokoku-profile')||'{}')||{}}catch(e){v={}}return v}
 const CHANGELOG=[
+ {v:'1.0.82',d:'25 Des 2026',n:['Menu "Cetak surat jalan" diganti nama "Cetak SP/KW/SJ"','Ada tombol "Cetak SP & KW" di sebelah Cetak surat jalan, jadi semua cabang bisa melihat dan mencetak SP, Kwitansi, SJ kantor lain'],f:[]},
  {v:'1.0.81',d:'25 Des 2026',n:['"Ambil sebagian" diganti nama menjadi "Ambil per rit"','Cetak surat jalan: ada tombol "Ambil per rit" di sebelah tombol Cetak surat jalan'],f:[]},
  {v:'1.0.80',d:'25 Des 2026',n:['Pojok kanan atas kini menampilkan versi aplikasi yang berjalan; bubble merah "update vX" muncul jika ada update yang belum terpasang (ketuk untuk memasang)'],f:[]},
  {v:'1.0.78',d:'25 Des 2026',n:['Menu Akun → "Apa yang baru": daftar update + tombol bagikan ke WhatsApp'],f:[]},
@@ -1069,7 +1070,7 @@ function sjcRows(){
 function renderSjc(){
   const el=$('#sjc-body');if(!el)return;
   const rows=sjcRows().slice(0,200);
-  let h='<h2 style="margin:0 0 4px">Cetak surat jalan</h2><p class="muted" style="font-size:13px;margin:0 0 10px">Semua pesanan di sistem yang belum terkirim, dari seluruh cabang. Pilih pesanan lalu cetak Surat Jalan.</p>';
+  let h='<h2 style="margin:0 0 4px">Cetak SP/KW/SJ</h2><p class="muted" style="font-size:13px;margin:0 0 10px">Semua pesanan di sistem yang belum terkirim, dari seluruh cabang. Pilih pesanan lalu cetak SP, Kwitansi, atau Surat Jalan.</p>';
   h+='<input class="field" id="sjc-q" data-sjq placeholder="Cari nama agen / konsumen / barang" style="width:100%;margin-bottom:10px">';
   if(!rows.length)h+='<p class="muted">Tidak ada pesanan yang belum terkirim.</p>';
   rows.forEach(r=>{const d=r.d,o=r.k==='o',nm=d.custName||branchName(bOf(d)),ag=branchName(bOf(d)),tot=d.total||0;
@@ -1078,7 +1079,7 @@ function renderSjc(){
     h+='<div class="sjc-r" data-s="'+esc((ag+' '+nm+' '+its).toLowerCase())+'" style="border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px;display:grid;gap:4px">'
      +'<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b style="overflow-wrap:anywhere">'+esc(ag)+(d.custName&&d.custName!==ag?' · '+esc(d.custName):'')+'</b><span class="muted" style="font-size:12.5px">'+esc(stt)+' · '+fmtDate(d.t)+'</span></div>'
      +'<div class="muted" style="font-size:13px;overflow-wrap:anywhere">'+esc(its)+'</div>'+(pk?'<div style="font-size:13px;overflow-wrap:anywhere"><b>Diambil di:</b> '+esc(pk)+'</div>':'')
-     +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="font-size:13px">'+fmt(tot)+'</span><span style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">'+(st.ro?'':'<button class="btn" data-act="opick" data-id="'+esc(d.id)+'">Ambil per rit</button>')+'<button class="btn main" data-act="sjc" data-k="'+r.k+'" data-id="'+esc(d.id)+'">Cetak surat jalan</button></span></div></div>'});
+     +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="font-size:13px">'+fmt(tot)+'</span><span style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">'+(st.ro?'':'<button class="btn" data-act="opick" data-id="'+esc(d.id)+'">Ambil per rit</button>')+'<button class="btn" data-act="oreceipt" data-id="'+esc(d.id)+'">Cetak SP &amp; KW</button>'+'<button class="btn main" data-act="sjc" data-k="'+r.k+'" data-id="'+esc(d.id)+'">Cetak surat jalan</button></span></div></div>'});
   el.innerHTML=h;
 }
 document.addEventListener('change',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.sjb!==undefined){st.sjb=t.value;renderSjc()}});
@@ -3971,7 +3972,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='fb-
     await b.commit();toast('Impor selesai: '+n.toLocaleString('id-ID')+' data.')}catch(x){toast('Impor gagal: '+((x&&x.code)||'error'))}});
 
 /* ---------- Pembaruan aplikasi (OTA lewat Firebase / manual) ---------- */
-const APP_VERSION='1.0.81';
+const APP_VERSION='1.0.82';
 const verCmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0?1:-1}return 0};
 const verOf=t=>{const m=/const APP_VERSION='(\d+(?:\.\d+){0,3})'/.exec(t||'');return m?m[1]:''};
 const b64enc=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s)};
