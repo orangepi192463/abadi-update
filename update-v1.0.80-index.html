@@ -775,7 +775,8 @@ function banner(m){const b=$('#banner');if(m){b.textContent=m;b.hidden=false}els
 window.__setSync=function(l){setSync(l)};
 function setSync(local){if(local!==undefined)window.__syncLocal=!!local;local=!!window.__syncLocal;const s=$('#sync'),nv=window.__upAvail||'';s.className='sync'+(local?' local':'')+(nv?' upd':'');
   const ver='v'+(typeof APP_VERSION!=='undefined'?APP_VERSION:CHANGELOG[0].v);s.lastChild.textContent=ver+(nv?' \u00b7 update v'+nv:local?' \u00b7 lokal':'');
-  if(nv){s.dataset.act='upcheck';s.title='Ada versi baru ('+nv+'). Ketuk untuk memasang.'}else{delete s.dataset.act;s.title=local?'Data hanya tersimpan di perangkat ini':'Tersimpan otomatis'}}
+  if(s.dataset.act0===undefined){s.dataset.act0=s.dataset.act||'';s.dataset.t0=s.title||''}
+  if(nv){s.dataset.act='upcheck';s.title='Ada versi baru ('+nv+'). Ketuk untuk memasang.'}else{if(s.dataset.act0)s.dataset.act=s.dataset.act0;else delete s.dataset.act;s.title=s.dataset.act0?s.dataset.t0:(local?'Data hanya tersimpan di perangkat ini':'Tersimpan otomatis')}}
 const THEMES=[['biru','Biru (standar)','#1F4FBF'],['hijau','Hijau','#17703F'],['teal','Teal','#0F766E'],['ungu','Ungu','#6D3FC0'],['merah','Merah','#B3261E'],['oranye','Oranye','#B45309'],['pink','Pink','#BE185D'],['abu','Abu-abu','#374151']];
 function applyAccent(id){const r=document.documentElement;if(id&&id!=='biru'&&THEMES.some(t=>t[0]===id))r.setAttribute('data-accent',id);else r.removeAttribute('data-accent')}
 function curAccent(){let v='biru';try{v=localStorage.getItem('tokoku-accent')||'biru'}catch(e){}return THEMES.some(t=>t[0]===v)?v:'biru'}
