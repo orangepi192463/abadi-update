@@ -25,6 +25,14 @@
 [data-skin="soft"] .hm-chart rect{fill:url(#hmg)}
 [data-skin="soft"] table th{background:var(--surface2)}
 [data-skin="soft"] .tag{border-radius:999px}
+.ch-rooms{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.ch-dot{background:#e5342b;color:#fff;border-radius:999px;padding:0 6px;font-size:11px;margin-left:4px}
+.ch-msgs{height:min(54vh,520px);overflow:auto;display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:14px;background:var(--surface2)}
+.ch-sep{align-self:center;font-size:11px;color:var(--muted);margin:6px 0}
+.ch-m{max-width:min(80%,520px);align-self:flex-start;background:var(--surface);border-radius:14px 14px 14px 4px;padding:8px 11px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.ch-m.me{align-self:flex-end;background:var(--accent-soft);border-radius:14px 14px 4px 14px}
+.ch-h{font-size:11px;font-weight:700;color:var(--muted);margin-bottom:2px}.ch-h span{font-weight:400;margin-left:6px}.ch-t{white-space:pre-wrap;overflow-wrap:anywhere}
+.ch-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.ch-tag{border:1px solid var(--line);background:var(--surface);color:var(--accent);border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:600}
+.ch-in{display:flex;gap:8px;margin-top:10px}.ch-in .field{flex:1;min-width:0}
 </style><script src="vendor/firebase-app-compat.js"></script><script src="vendor/firebase-auth-compat.js"></script><script src="vendor/firebase-firestore-compat.js"></script><script src="firebase-config.js"></script></head><body>
 <title>Abadi Utama Genteng</title><meta name="claude:search" content="Aplikasi kasir dan stok untuk toko genteng dan bahan bangunan multi-cabang. Dipakai untuk mencatat penjualan, pembelian, pesanan agen, stok, kas dan absensi, lalu mencetak surat pesanan, kwitansi dan surat jalan. Tampilan aplikasi bisnis dengan tabel dan formulir, tersedia dalam mode terang dan gelap.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -687,6 +695,9 @@ select.field{font-family:var(--f-body);text-align:left;width:190px;max-width:55%
     <section id="v-sjc" hidden>
       <div class="panel" id="sjc-body"></div>
     </section>
+    <section id="v-chat" hidden>
+      <div class="panel" id="chat-body"></div>
+    </section>
     <section id="v-ongkir" hidden>
       <div class="panel" id="ongkir-body"></div>
     </section>
@@ -759,11 +770,11 @@ const stocksOf=it=>it.stocks?it.stocks:(it.stock!=null?{[DEF]:it.stock}:{});
 const stockAt=(it,b)=>stocksOf(it)[b]||0;
 const stockOf=it=>allMode()?sum(Object.keys(stocksOf(it)),k=>stocksOf(it)[k]):stockAt(it,st.branch);
 
-const COLS=['items','partners','sales','purchases','payments','cash','branches','moves','orders','profiles','transfers','absen','config'];
-const S={items:[],partners:[],sales:[],purchases:[],payments:[],cash:[],branches:[],moves:[],orders:[],profiles:[],transfers:[],absen:[],config:[]};
+const COLS=['chat','items','partners','sales','purchases','payments','cash','branches','moves','orders','profiles','transfers','absen','config'];
+const S={chat:[],items:[],partners:[],sales:[],purchases:[],payments:[],cash:[],branches:[],moves:[],orders:[],profiles:[],transfers:[],absen:[],config:[]};
 const st={ktab:'kasir',of:'aktif',oform:{open:false,lines:[],last:''},btab:'daftar',mvf:'7d',owner:false,roleReady:false,tab:'kasir',view:'grid',sort:'az',branch:'pusat',rb:'cur',cart:{},cust:'',method:'Tunai',discount:0,cash:0,q:'',cat:'Semua',loaded:false,fresh:false,
   editItem:null,iq:'',editPartner:null,mtype:'customer',bl:[],ut:'kas',payOpen:null,rtype:'jual',rp:'today',conf:null,open:null,retur:null,receipt:null};
-const NAV=[['home','Home'],['kasir','Kasir'],['beli','Beli'],['barang','Barang'],['mitra','Mitra'],['uang','Keuangan'],['absen','Absensi'],['lap','Laporan'],['akun','Akun'],['sjc','Cetak SP/KW/SJ'],['ongkir','Cek Ongkir'],['kalk','Kalkulator']];
+const NAV=[['home','Home'],['kasir','Kasir'],['beli','Beli'],['barang','Barang'],['mitra','Mitra'],['uang','Keuangan'],['absen','Absensi'],['lap','Laporan'],['akun','Akun'],['chat','Chat'],['sjc','Cetak SP/KW/SJ'],['ongkir','Cek Ongkir'],['kalk','Kalkulator']];
 const SAMPLE_ITEMS=[
  ['BRG001','Beras Premium 5 kg','Sembako','sak',58000,64000,62000,24,6],['BRG002','Minyak Goreng 1 L','Sembako','btl',15500,17500,17000,40,10],
  ['BRG003','Gula Pasir 1 kg','Sembako','kg',14000,16000,15500,35,10],['BRG004','Telur Ayam 1 kg','Sembako','kg',27000,30000,29000,18,8],
@@ -809,7 +820,7 @@ function applyAccent(id){const r=document.documentElement;if(id&&id!=='biru'&&TH
 function curAccent(){let v='biru';try{v=localStorage.getItem('tokoku-accent')||'biru'}catch(e){}return THEMES.some(t=>t[0]===v)?v:'biru'}
 applyAccent(curAccent());
 const HOST_THEME=document.documentElement.getAttribute('data-theme');
-const NAVIC={home:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',kasir:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M16 11h0M8 15h2M12 15h2M16 15h0"/>',beli:'<path d="M3 4h2l2.4 11h10.2L20 7H6"/><circle cx="9" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/>',barang:'<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10h14V9M10 13h4"/>',mitra:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M17 14c2.5 0 4 1.8 4 4.5"/>',uang:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/><path d="M6 6l9-3"/>',absen:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/>',lap:'<path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4M10 12h6M10 16h6"/>',akun:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.5 18c1.2-2.3 3-3.3 5.5-3.3s4.3 1 5.5 3.3"/>',sjc:'<path d="M7 9V3.5h10V9"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v6.5H7z"/>',ongkir:'<path d="M2 6h11v9H2zM13 9h4l3 3v3h-7"/><circle cx="6" cy="17" r="1.8"/><circle cx="16.5" cy="17" r="1.8"/>',kalk:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M8 15h2M12 15h2M16 11h0M16 15h0"/>'};
+const NAVIC={chat:'<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',home:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',kasir:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M16 11h0M8 15h2M12 15h2M16 15h0"/>',beli:'<path d="M3 4h2l2.4 11h10.2L20 7H6"/><circle cx="9" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/>',barang:'<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10h14V9M10 13h4"/>',mitra:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M17 14c2.5 0 4 1.8 4 4.5"/>',uang:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/><path d="M6 6l9-3"/>',absen:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/>',lap:'<path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4M10 12h6M10 16h6"/>',akun:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.5 18c1.2-2.3 3-3.3 5.5-3.3s4.3 1 5.5 3.3"/>',sjc:'<path d="M7 9V3.5h10V9"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v6.5H7z"/>',ongkir:'<path d="M2 6h11v9H2zM13 9h4l3 3v3h-7"/><circle cx="6" cy="17" r="1.8"/><circle cx="16.5" cy="17" r="1.8"/>',kalk:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M8 15h2M12 15h2M16 11h0M16 15h0"/>'};
 const navIc=k=>NAVIC[k]?'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+NAVIC[k]+'</svg>':'';
 function curSkin(){let v='soft';try{v=localStorage.getItem('tokoku-skin')||'soft'}catch(e){}return v==='klasik'?'klasik':'soft'}
 function applySkin(v){const r=document.documentElement;if(v==='klasik')r.removeAttribute('data-skin');else r.setAttribute('data-skin','soft')}
@@ -853,7 +864,7 @@ function inPeriod(t){
 }
 
 /* ---------- navigasi ---------- */
-const EMP_TABS=['home','kasir','barang','uang','akun','sjc','ongkir','kalk'],RO_TABS=['home','kalk'];
+const EMP_TABS=['home','kasir','barang','uang','akun','chat','sjc','ongkir','kalk'],RO_TABS=['home','kalk'];
 const RO_OK=['fbmenu','fblogout','setskin','rmore','chlog','chcopy','sjc','bkstok','bksave','oimg','rstruk','hmimg','setmode','agimg','agview','agback','agtab','postruk','posave','poedit','poreset','tab','navmore','hm','hmnow','kt','kp','kspin','kreset','kview','brset','brmv','osort','osortset','brreset','hd','theme','settheme','closemodal','role','setrole','pinok'];
 const ROLES=[['pemilik','Pemilik','Akses semua menu, termasuk hapus dan pengaturan.'],['owner','Owner','Hanya membaca menu Home (rekap). Tidak bisa mengubah data.'],['karyawan','Karyawan','Input Kasir dan Pesanan, stok masuk/keluar, serta kas kecil dan kas penjualan. Tidak bisa menghapus.']];
 const roleName=()=>(ROLES.find(r=>r[0]===st.role)||ROLES[2])[1];
@@ -878,7 +889,8 @@ const OWNER_ACTS=['sanm','sanmsave','kkpay','kkpaysave','saed','sasave','rkedit'
 const empGate=()=>st.role==='karyawan'&&(!db||st.pfLoaded)&&(!getProfile().name||myStatus()!=='aktif');
 const navList=()=>NAV.filter(n=>n[0]==='absen'?absOK():n[0]==='akun'?(st.role==='karyawan'||st.owner):(st.owner||(st.ro?RO_TABS:(empGate()?[]:EMP_TABS)).includes(n[0])));
 function renderNav(){
-  const L=navList(),mob=!!(window.matchMedia&&matchMedia('(max-width:919px)').matches),badge=n=>n[0]==='barang'&&!st.ro&&xferIn().length?'<span class="tag low" style="padding:0 6px;margin-left:4px">'+xferIn().length+'</span>':n[0]==='akun'&&st.owner&&S.profiles.some(x=>pfStatus(x)==='menunggu')?'<span class="tag low" style="padding:0 6px;margin-left:4px">'+S.profiles.filter(x=>pfStatus(x)==='menunggu').length+'</span>':'';
+  const chU=()=>{try{return chUnread()}catch(e){return 0}};
+  const L=navList(),mob=!!(window.matchMedia&&matchMedia('(max-width:919px)').matches),badge=n=>n[0]==='chat'&&chU()?'<span class="tag low" style="padding:0 6px;margin-left:4px;background:#e5342b;color:#fff">'+chU()+'</span>':n[0]==='barang'&&!st.ro&&xferIn().length?'<span class="tag low" style="padding:0 6px;margin-left:4px">'+xferIn().length+'</span>':n[0]==='akun'&&st.owner&&S.profiles.some(x=>pfStatus(x)==='menunggu')?'<span class="tag low" style="padding:0 6px;margin-left:4px">'+S.profiles.filter(x=>pfStatus(x)==='menunggu').length+'</span>':'';
   const mk=n=>'<button data-act="tab" data-tab="'+n[0]+'"'+(st.tab===n[0]?' aria-current="page"':'')+'>'+navIc(n[0])+'<span>'+n[1]+'</span>'+badge(n)+'</button>';
   const nm=$('#navmore');
   if(!mob||L.length<=5){$('#nav').innerHTML=L.map(mk).join('');nm.hidden=true;st.navMore=false}
@@ -922,6 +934,7 @@ const myGudang=()=>{const m=S.profiles.find(x=>x.id===myPid());return m&&m.gudan
 const empBranch=()=>{if(st.role!=='karyawan')return '';const g=myGudang();return g&&S.branches.some(b=>b.id===g)||g===DEF&&!S.branches.length?g:''};
 function getProfile(){let v={};try{v=JSON.parse(localStorage.getItem(st.owner?'tokoku-profile-pemilik':'tokoku-profile')||'{}')||{}}catch(e){v={}}return v}
 const CHANGELOG=[
+ {v:'1.0.84',d:'27 Des 2026',n:['Menu baru "Chat": obrolan antar cabang (grup Semua Cabang + chat per cabang), notifikasi pesan baru, dan tag pesanan/barang'],f:[]},
  {v:'1.0.83',d:'27 Des 2026',n:['Tampilan baru "Lembut": kartu timbul, menu berikon, grafik gradasi biru (bisa kembali ke Klasik di Akun → Tema → Gaya tampilan)'],f:[]},
  {v:'1.0.82',d:'25 Des 2026',n:['Menu "Cetak surat jalan" diganti nama "Cetak SP/KW/SJ"','Ada tombol "Cetak SP & KW" di sebelah Cetak surat jalan, jadi semua cabang bisa melihat dan mencetak SP, Kwitansi, SJ kantor lain'],f:[]},
  {v:'1.0.81',d:'25 Des 2026',n:['"Ambil sebagian" diganti nama menjadi "Ambil per rit"','Cetak surat jalan: ada tombol "Ambil per rit" di sebelah tombol Cetak surat jalan'],f:[]},
@@ -1015,7 +1028,7 @@ function renderNow(){
   {const rb=$('#role');rb.textContent=!st.roleReady?'':roleName()+((()=>{try{return (getProfile().name||'').trim()}catch(e){return ''}})()?' · '+(getProfile().name||'').trim():'');rb.disabled=!st.canSwitch;rb.hidden=!st.roleReady}
   $('#kelola').hidden=!st.owner;
   renderNav();
-  ({home:renderHome,kasir:()=>{renderKtabs();renderGrid();renderCart();renderOrders()},beli:renderBeli,barang:renderBarang,mitra:renderMitra,uang:renderUang,lap:renderLap,akun:renderAkun,sjc:renderSjc,ongkir:renderOngkir,kalk:renderKalk,absen:renderAbsen}[st.tab])();
+  ({home:renderHome,kasir:()=>{renderKtabs();renderGrid();renderCart();renderOrders()},beli:renderBeli,barang:renderBarang,mitra:renderMitra,uang:renderUang,lap:renderLap,akun:renderAkun,sjc:renderSjc,chat:renderChat,ongkir:renderOngkir,kalk:renderKalk,absen:renderAbsen}[st.tab])();
   updateCartbar();
 }
 
@@ -1383,6 +1396,44 @@ function kResult(){
     +'<p class="muted" style="font-size:12.5px;margin:10px 0 0">Rumus: panjang atap × lebar atap × kebutuhan genteng per 1 m² × faktor kemiringan. Isi ukuran atap seperti dilihat dari atas (denah); kemiringan dihitung otomatis lewat faktor 1 ÷ cos sudut, jadi jangan isi panjang miringnya.</p></div>';
 }
 function kUpdate(){kResult();kBuild();if(KV.gl)kDraw()}
+/* ---------- chat antar cabang ---------- */
+const CHR='tokoku-chat-read';
+function chRead(){try{return JSON.parse(localStorage.getItem(CHR)||'{}')||{}}catch(e){return {}}}
+const chBr=()=>branchList().filter(b=>!b.noHome);
+function chRooms(){const me=st.branch,L=[{id:'all',name:'Semua Cabang'}];chBr().filter(b=>b.id!==me).forEach(b=>L.push({id:'p:'+[me,b.id].sort().join('|'),name:b.name}));return L}
+function chUnreadBy(rd){const o={};chRooms().forEach(rm=>{o[rm.id]=S.chat.filter(m=>m.room===rm.id&&m.from!==st.branch&&m.t>(rd[rm.id]||0)).length});return o}
+function chUnread(){const u=chUnreadBy(chRead());return Object.values(u).reduce((a,b)=>a+b,0)}
+function chWho(){return st.owner?'Pemilik':((getProfile().name||'').trim()||roleName())}
+const chTm=t=>new Date(t).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}),chDt=t=>new Date(t).toLocaleDateString('id-ID',{weekday:'short',day:'numeric',month:'short'});
+function renderChat(){
+  const el=$('#chat-body');if(!el)return;
+  const rooms=chRooms();if(!st.chRoom||!rooms.some(x=>x.id===st.chRoom))st.chRoom='all';
+  const room=st.chRoom,rd=chRead(),un=chUnreadBy(rd),me=st.branch;
+  const msgs=S.chat.filter(m=>m.room===room).sort((a,b)=>a.t-b.t).slice(-200);
+  const act=document.activeElement,hadF=act&&act.id==='ch-in';const draft=st.chDraft||'';
+  let h='<h2 style="margin:0 0 4px">Chat antar cabang</h2><p class="muted" style="font-size:13px;margin:0 0 10px">Anda masuk sebagai <b>'+esc(branchName(me))+'</b>. Pilih ruang obrolan di bawah.</p>';
+  h+='<div class="ch-rooms">'+rooms.map(x=>'<button class="btn sm'+(x.id===room?' main':'')+'" data-act="croom" data-v="'+esc(x.id)+'">'+esc(x.name)+(un[x.id]&&x.id!==room?' <span class="ch-dot">'+un[x.id]+'</span>':'')+'</button>').join('')+'</div>';
+  let lastD='';
+  h+='<div class="ch-msgs" id="ch-msgs">'+(msgs.length?msgs.map(m=>{const d=chDt(m.t),sep=d!==lastD?'<div class="ch-sep">'+esc(d)+'</div>':'';lastD=d;const mine=m.from===me;
+    return sep+'<div class="ch-m'+(mine?' me':'')+'"><div class="ch-h">'+esc((m.fromName||branchName(m.from))+' \u00b7 '+(m.who||''))+' <span>'+chTm(m.t)+'</span></div>'+(m.text?'<div class="ch-t">'+esc(m.text)+'</div>':'')
+     +((m.tags||[]).length?'<div class="ch-tags">'+m.tags.map(g=>g.k==='o'?'<button class="ch-tag" data-act="oreceipt" data-id="'+esc(g.id)+'">\ud83d\udcc4 '+esc(g.l)+'</button>':'<button class="ch-tag" data-act="citem" data-id="'+esc(g.id)+'">\ud83d\udce6 '+esc(g.l)+'</button>').join('')+'</div>':'')+'</div>'}).join(''):'<p class="muted" style="text-align:center;margin-top:30px">Belum ada pesan. Mulai obrolan di bawah.</p>')+'</div>';
+  const tg=st.chTag||[];
+  h+=(tg.length?'<div class="ch-tags" style="margin-top:8px">'+tg.map((g,i)=>'<button class="ch-tag" data-act="ctagdel" data-i="'+i+'">'+(g.k==='o'?'\ud83d\udcc4 ':'\ud83d\udce6 ')+esc(g.l)+' \u2715</button>').join('')+'</div>':'')
+   +'<div class="ch-in"><button class="btn" data-act="ctagpick" title="Tag pesanan / barang">Tag</button><input class="field" id="ch-in" placeholder="Tulis pesan..." autocomplete="off" maxlength="500"><button class="btn main" data-act="csend">Kirim</button></div>';
+  el.innerHTML=h;
+  const inp=$('#ch-in');if(inp){inp.value=draft;if(hadF){inp.focus();try{inp.setSelectionRange(draft.length,draft.length)}catch(e){}}}
+  const bx=$('#ch-msgs');if(bx)bx.scrollTop=bx.scrollHeight;
+  if(st.tab==='chat'){const last=msgs.length?msgs[msgs.length-1].t:0;if(last>(rd[room]||0)){rd[room]=last;try{localStorage.setItem(CHR,JSON.stringify(rd))}catch(e){}renderNav()}}
+}
+function chPickList(q){q=(q||'').toLowerCase().trim();const L=[];
+  S.orders.slice().sort((a,b)=>b.t-a.t).slice(0,150).forEach(o=>{const l=docNo('PS',o)+' \u00b7 '+(o.custName||'-');if(!q||(l+' '+branchName(o.branch)).toLowerCase().includes(q))L.push({k:'o',id:o.id,l,sub:branchName(o.branch)+' \u00b7 '+(o.status||'')})});
+  S.items.forEach(i=>{if(q&&(i.name||'').toLowerCase().includes(q))L.push({k:'i',id:i.id,l:i.name,sub:'Barang'})});
+  return L.slice(0,40)}
+function chPickHtml(q){const L=chPickList(q);return L.length?L.map(x=>'<button class="btn" style="display:block;width:100%;text-align:left;margin-bottom:6px" data-act="ctagadd" data-k="'+x.k+'" data-id="'+esc(x.id)+'" data-l="'+esc(x.l)+'">'+(x.k==='o'?'\ud83d\udcc4 ':'\ud83d\udce6 ')+esc(x.l)+' <small class="muted">'+esc(x.sub)+'</small></button>').join(''):'<p class="muted">Tidak ada yang cocok.</p>'}
+document.addEventListener('input',e=>{const t=e.target;if(!t)return;if(t.id==='ch-in')st.chDraft=t.value;else if(t.id==='ct-q'){const b=$('#ct-list');if(b)b.innerHTML=chPickHtml(t.value)}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='ch-in'){e.preventDefault();const b=document.querySelector('[data-act="csend"]');if(b)b.click()}});
+function chNotify(prev){try{if(!prev)return;const mine=new Set(chRooms().map(x=>x.id));const n=S.chat.filter(m=>!prev.has(m.id)&&m.from!==st.branch&&mine.has(m.room));
+  if(n.length&&!(st.tab==='chat'&&!document.hidden)){const m=n[n.length-1];toast('Pesan baru dari '+(m.fromName||branchName(m.from))+': '+String(m.text||'(tag)').slice(0,40))}}catch(e){}}
 function renderKalk(){
   const root=document.getElementById('kalk-body');if(!root)return;
   if(!root.dataset.built){
@@ -3415,6 +3466,13 @@ document.addEventListener('click',async e=>{
     case 'add':case 'inc':addCart(id,1);break;
     case 'dec':addCart(id,-1);break;
     case 'cat':st.cat=el.dataset.c;renderGrid();break;
+    case 'croom':st.chRoom=el.dataset.v;renderChat();break;
+    case 'csend':{if(st.ro)break;const inp=$('#ch-in'),tx=((inp&&inp.value)||'').trim(),tg=st.chTag||[];if(!tx&&!tg.length)break;
+      st.chDraft='';st.chTag=[];await put('chat',uid(),{room:st.chRoom||'all',from:st.branch,fromName:branchName(st.branch),who:chWho(),text:tx,tags:tg,t:Date.now()});renderChat();break}
+    case 'ctagpick':modal('<div class="receipt" role="dialog" aria-label="Tag" style="font-family:var(--f-body);width:min(520px,100%)"><h3>Tag pesanan / barang</h3><input class="field" id="ct-q" placeholder="Cari nomor SP, nama konsumen, atau barang" autocomplete="off" style="width:100%;margin:8px 0"><div id="ct-list" style="max-height:50vh;overflow:auto">'+chPickHtml('')+'</div></div>');break;
+    case 'ctagadd':st.chTag=(st.chTag||[]).concat([{k:el.dataset.k,id:el.dataset.id,l:el.dataset.l}]).slice(0,3);closeModal();renderChat();break;
+    case 'ctagdel':{const a=(st.chTag||[]).slice();a.splice(+el.dataset.i,1);st.chTag=a;renderChat();break}
+    case 'citem':{const it=item(el.dataset.id);if(it)toast(it.name+': stok '+stockAt(it,st.branch).toLocaleString('id-ID')+' di '+branchName(st.branch));break}
     case 'chlog':openChlog(0);break;
     case 'chcopy':{const t=$('#ch-t');if(t){t.select();try{navigator.clipboard.writeText(t.value).then(()=>toast('Teks disalin.'),()=>{document.execCommand('copy');toast('Teks disalin.')})}catch(x){try{document.execCommand('copy');toast('Teks disalin.')}catch(y){}}}break}
     case 'method':st.method=el.dataset.m;updatePay();break;
@@ -4006,7 +4064,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='fb-
     await b.commit();toast('Impor selesai: '+n.toLocaleString('id-ID')+' data.')}catch(x){toast('Impor gagal: '+((x&&x.code)||'error'))}});
 
 /* ---------- Pembaruan aplikasi (OTA lewat Firebase / manual) ---------- */
-const APP_VERSION='1.0.83';
+const APP_VERSION='1.0.84';
 const verCmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0?1:-1}return 0};
 const verOf=t=>{const m=/const APP_VERSION='(\d+(?:\.\d+){0,3})'/.exec(t||'');return m?m[1]:''};
 const b64enc=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s)};
@@ -4113,7 +4171,9 @@ async function init(){
     COLS.forEach(col=>{
       const ref=db.collection(col),q=col==='items'||col==='partners'||col==='branches'||col==='profiles'||col==='config'?ref:ref.orderBy('t','desc').limit(1000);
       q.onSnapshot(snap=>{
+        const prevCh=col==='chat'?(st.chInit?new Set(S.chat.map(x=>x.id)):null):null;
         S[col]=fromSnap(snap);
+        if(col==='chat'){chNotify(prevCh);st.chInit=true}
         if(col==='items')st.loaded=true;
         if(col==='profiles')st.pfLoaded=true;
         if(!snap.metadata.fromCache){st.fresh=true;clearTimeout(timer);banner('')}
