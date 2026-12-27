@@ -483,7 +483,7 @@ select.field{font-family:var(--f-body);text-align:left;width:190px;max-width:55%
 @media (prefers-reduced-motion:reduce){.lgx-card.anim .lgx-form,.lgx-card.anim .lgx-hello{animation:none}}
 </style>
 
-<header class="top"><div class="wrap"><div class="brandwrap"><img id="logo" class="logo" alt="" width="44" height="44"><div style="min-width:0"><div class="brand">Abadi Utama Genteng</div><button class="tag" id="role" data-act="role" style="margin:2px 0 0;border:0" aria-label="Ganti peran"></button></div></div><div class="hdr"><select id="br" aria-label="Cabang aktif"></select><button class="btn sm" data-act="branches" id="kelola" hidden>Kelola</button><button class="tbtn" data-act="theme" aria-label="Tema terang, gelap, dan warna" title="Tema terang/gelap dan warna"></button><div class="sync" id="sync" title="Akun dan penyimpanan" data-act="fbmenu" style="cursor:pointer"><i></i><span>Menyambung…</span></div></div></div></header>
+<header class="top"><div class="wrap"><div class="brandwrap"><img id="logo" class="logo" alt="" width="44" height="44"><div style="min-width:0"><div class="brand">Abadi Utama Genteng</div><div style="display:flex;align-items:center;gap:6px;margin:2px 0 0"><button class="tag" id="role" data-act="role" style="margin:0;border:0" aria-label="Ganti peran"></button><button class="tag" id="lgo" data-act="logout" style="margin:0;border:0;padding:3px 7px;cursor:pointer;background:var(--accent-soft);color:var(--ink)" aria-label="Keluar" title="Keluar dari akun" hidden><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg></button></div></div></div><div class="hdr"><select id="br" aria-label="Cabang aktif"></select><button class="btn sm" data-act="branches" id="kelola" hidden>Kelola</button><button class="tbtn" data-act="theme" aria-label="Tema terang, gelap, dan warna" title="Tema terang/gelap dan warna"></button><div class="sync" id="sync" title="Akun dan penyimpanan" data-act="fbmenu" style="cursor:pointer"><i></i><span>Menyambung…</span></div></div></div></header>
 
 <div class="wrap shell">
   <nav class="nav" id="nav" aria-label="Menu utama"></nav>
@@ -934,6 +934,7 @@ const myGudang=()=>{const m=S.profiles.find(x=>x.id===myPid());return m&&m.gudan
 const empBranch=()=>{if(st.role!=='karyawan')return '';const g=myGudang();return g&&S.branches.some(b=>b.id===g)||g===DEF&&!S.branches.length?g:''};
 function getProfile(){let v={};try{v=JSON.parse(localStorage.getItem(st.owner?'tokoku-profile-pemilik':'tokoku-profile')||'{}')||{}}catch(e){v={}}return v}
 const CHANGELOG=[
+ {v:'1.0.89',d:'28 Des 2026',n:['Ada ikon keluar (log out) di sebelah tulisan Karyawan di bagian atas'],f:[]},
  {v:'1.0.88',d:'28 Des 2026',n:['Chat: tanda centang seperti WhatsApp. Centang 1 abu-abu = sedang mengirim, centang 1 hijau = terkirim, centang 2 hijau = sudah dibaca'],f:[]},
  {v:'1.0.87',d:'28 Des 2026',n:['Chat: pesan pemilik tampil sebagai "ADMIN - Harpa" tanpa nama cabang'],f:[]},
  {v:'1.0.86',d:'28 Des 2026',n:['Chat: pesan dari pemilik tampil dengan label ADMIN dan nama pemilik'],f:[]},
@@ -1029,7 +1030,7 @@ function renderNow(){
   {const lk=empBranch();if(lk&&st.branch!==lk){st.branch=lk;resetCart();st.bl=[];st.open=null;st.payOpen=null}if(lk)st.rb='cur';
    fillSel($('#br'),branchList().filter(b=>!lk||b.id===lk).map(b=>[b.id,b.name]),st.branch);$('#br').disabled=!!lk}
   if(st.roleReady&&!navList().some(n=>n[0]===st.tab))st.tab=navList()[0][0];
-  {const rb=$('#role');rb.textContent=!st.roleReady?'':roleName()+((()=>{try{return (getProfile().name||'').trim()}catch(e){return ''}})()?' · '+(getProfile().name||'').trim():'');rb.disabled=!st.canSwitch;rb.hidden=!st.roleReady}
+  {const rb=$('#role');rb.textContent=!st.roleReady?'':roleName()+((()=>{try{return (getProfile().name||'').trim()}catch(e){return ''}})()?' · '+(getProfile().name||'').trim():'');rb.disabled=!st.canSwitch;rb.hidden=!st.roleReady;{const lb=$('#lgo');if(lb)lb.hidden=!st.roleReady||st.owner||st.ro}}
   $('#kelola').hidden=!st.owner;
   renderNav();
   ({home:renderHome,kasir:()=>{renderKtabs();renderGrid();renderCart();renderOrders()},beli:renderBeli,barang:renderBarang,mitra:renderMitra,uang:renderUang,lap:renderLap,akun:renderAkun,sjc:renderSjc,chat:renderChat,ongkir:renderOngkir,kalk:renderKalk,absen:renderAbsen}[st.tab])();
@@ -4071,7 +4072,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='fb-
     await b.commit();toast('Impor selesai: '+n.toLocaleString('id-ID')+' data.')}catch(x){toast('Impor gagal: '+((x&&x.code)||'error'))}});
 
 /* ---------- Pembaruan aplikasi (OTA lewat Firebase / manual) ---------- */
-const APP_VERSION='1.0.88';
+const APP_VERSION='1.0.89';
 const verCmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0?1:-1}return 0};
 const verOf=t=>{const m=/const APP_VERSION='(\d+(?:\.\d+){0,3})'/.exec(t||'');return m?m[1]:''};
 const b64enc=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s)};
