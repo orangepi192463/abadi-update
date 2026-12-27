@@ -934,6 +934,7 @@ const myGudang=()=>{const m=S.profiles.find(x=>x.id===myPid());return m&&m.gudan
 const empBranch=()=>{if(st.role!=='karyawan')return '';const g=myGudang();return g&&S.branches.some(b=>b.id===g)||g===DEF&&!S.branches.length?g:''};
 function getProfile(){let v={};try{v=JSON.parse(localStorage.getItem(st.owner?'tokoku-profile-pemilik':'tokoku-profile')||'{}')||{}}catch(e){v={}}return v}
 const CHANGELOG=[
+ {v:'1.0.87',d:'28 Des 2026',n:['Chat: pesan pemilik tampil sebagai "ADMIN - Harpa" tanpa nama cabang'],f:[]},
  {v:'1.0.86',d:'28 Des 2026',n:['Chat: pesan dari pemilik tampil dengan label ADMIN dan nama pemilik'],f:[]},
  {v:'1.0.85',d:'28 Des 2026',n:['Chat: tulisan sekarang rata kiri (sebelumnya dari kanan)','Chat: jika pesan gagal terkirim, muncul pemberitahuan dan isi pesan + tag tidak hilang'],f:[]},
  {v:'1.0.84',d:'27 Des 2026',n:['Menu baru "Chat": obrolan antar cabang (grup Semua Cabang + chat per cabang), notifikasi pesan baru, dan tag pesanan/barang'],f:[]},
@@ -1417,7 +1418,7 @@ function renderChat(){
   h+='<div class="ch-rooms">'+rooms.map(x=>'<button class="btn sm'+(x.id===room?' main':'')+'" data-act="croom" data-v="'+esc(x.id)+'">'+esc(x.name)+(un[x.id]&&x.id!==room?' <span class="ch-dot">'+un[x.id]+'</span>':'')+'</button>').join('')+'</div>';
   let lastD='';
   h+='<div class="ch-msgs" id="ch-msgs">'+(msgs.length?msgs.map(m=>{const d=chDt(m.t),sep=d!==lastD?'<div class="ch-sep">'+esc(d)+'</div>':'';lastD=d;const mine=m.from===me;
-    return sep+'<div class="ch-m'+(mine?' me':'')+'"><div class="ch-h">'+(m.adm?'<b class="ch-adm">ADMIN</b> '+esc((m.who||'')+' \u00b7 '+(m.fromName||branchName(m.from))):esc((m.fromName||branchName(m.from))+' \u00b7 '+(m.who||'')))+' <span>'+chTm(m.t)+'</span></div>'+(m.text?'<div class="ch-t">'+esc(m.text)+'</div>':'')
+    return sep+'<div class="ch-m'+(mine?' me':'')+'"><div class="ch-h">'+(m.adm?'<b class="ch-adm">ADMIN</b> '+esc('- '+(m.who||'Harpa')):esc((m.fromName||branchName(m.from))+' \u00b7 '+(m.who||'')))+' <span>'+chTm(m.t)+'</span></div>'+(m.text?'<div class="ch-t">'+esc(m.text)+'</div>':'')
      +((m.tags||[]).length?'<div class="ch-tags">'+m.tags.map(g=>g.k==='o'?'<button class="ch-tag" data-act="oreceipt" data-id="'+esc(g.id)+'">\ud83d\udcc4 '+esc(g.l)+'</button>':'<button class="ch-tag" data-act="citem" data-id="'+esc(g.id)+'">\ud83d\udce6 '+esc(g.l)+'</button>').join('')+'</div>':'')+'</div>'}).join(''):'<p class="muted" style="text-align:center;margin-top:30px">Belum ada pesan. Mulai obrolan di bawah.</p>')+'</div>';
   const tg=st.chTag||[];
   h+=(tg.length?'<div class="ch-tags" style="margin-top:8px">'+tg.map((g,i)=>'<button class="ch-tag" data-act="ctagdel" data-i="'+i+'">'+(g.k==='o'?'\ud83d\udcc4 ':'\ud83d\udce6 ')+esc(g.l)+' \u2715</button>').join('')+'</div>':'')
@@ -4066,7 +4067,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='fb-
     await b.commit();toast('Impor selesai: '+n.toLocaleString('id-ID')+' data.')}catch(x){toast('Impor gagal: '+((x&&x.code)||'error'))}});
 
 /* ---------- Pembaruan aplikasi (OTA lewat Firebase / manual) ---------- */
-const APP_VERSION='1.0.86';
+const APP_VERSION='1.0.87';
 const verCmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0?1:-1}return 0};
 const verOf=t=>{const m=/const APP_VERSION='(\d+(?:\.\d+){0,3})'/.exec(t||'');return m?m[1]:''};
 const b64enc=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s)};
