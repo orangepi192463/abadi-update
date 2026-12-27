@@ -32,7 +32,7 @@
 .ch-m.me{align-self:flex-end;background:var(--accent-soft);border-radius:14px 14px 4px 14px}
 .ch-h{font-size:11px;font-weight:700;color:var(--muted);margin-bottom:2px}.ch-h span{font-weight:400;margin-left:6px}.ch-t{white-space:pre-wrap;overflow-wrap:anywhere}
 .ch-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.ch-tag{border:1px solid var(--line);background:var(--surface);color:var(--accent);border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:600}
-.ch-adm{background:#1d4ed8;color:#fff;border-radius:6px;padding:1px 6px;font-size:10px;letter-spacing:.5px}.ch-in{display:flex;gap:8px;margin-top:10px}#ch-in,#ct-q{text-align:left!important;font-family:var(--f-body)!important}.ch-in .field{flex:1;min-width:0}
+.ch-tk{display:inline-flex;vertical-align:middle;margin-left:4px;font-style:normal}.ch-adm{background:#1d4ed8;color:#fff;border-radius:6px;padding:1px 6px;font-size:10px;letter-spacing:.5px}.ch-in{display:flex;gap:8px;margin-top:10px}#ch-in,#ct-q{text-align:left!important;font-family:var(--f-body)!important}.ch-in .field{flex:1;min-width:0}
 </style><script src="vendor/firebase-app-compat.js"></script><script src="vendor/firebase-auth-compat.js"></script><script src="vendor/firebase-firestore-compat.js"></script><script src="firebase-config.js"></script></head><body>
 <title>Abadi Utama Genteng</title><meta name="claude:search" content="Aplikasi kasir dan stok untuk toko genteng dan bahan bangunan multi-cabang. Dipakai untuk mencatat penjualan, pembelian, pesanan agen, stok, kas dan absensi, lalu mencetak surat pesanan, kwitansi dan surat jalan. Tampilan aplikasi bisnis dengan tabel dan formulir, tersedia dalam mode terang dan gelap.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -934,6 +934,7 @@ const myGudang=()=>{const m=S.profiles.find(x=>x.id===myPid());return m&&m.gudan
 const empBranch=()=>{if(st.role!=='karyawan')return '';const g=myGudang();return g&&S.branches.some(b=>b.id===g)||g===DEF&&!S.branches.length?g:''};
 function getProfile(){let v={};try{v=JSON.parse(localStorage.getItem(st.owner?'tokoku-profile-pemilik':'tokoku-profile')||'{}')||{}}catch(e){v={}}return v}
 const CHANGELOG=[
+ {v:'1.0.88',d:'28 Des 2026',n:['Chat: tanda centang seperti WhatsApp. Centang 1 abu-abu = sedang mengirim, centang 1 hijau = terkirim, centang 2 hijau = sudah dibaca'],f:[]},
  {v:'1.0.87',d:'28 Des 2026',n:['Chat: pesan pemilik tampil sebagai "ADMIN - Harpa" tanpa nama cabang'],f:[]},
  {v:'1.0.86',d:'28 Des 2026',n:['Chat: pesan dari pemilik tampil dengan label ADMIN dan nama pemilik'],f:[]},
  {v:'1.0.85',d:'28 Des 2026',n:['Chat: tulisan sekarang rata kiri (sebelumnya dari kanan)','Chat: jika pesan gagal terkirim, muncul pemberitahuan dan isi pesan + tag tidak hilang'],f:[]},
@@ -1404,21 +1405,23 @@ const CHR='tokoku-chat-read';
 function chRead(){try{return JSON.parse(localStorage.getItem(CHR)||'{}')||{}}catch(e){return {}}}
 const chBr=()=>branchList().filter(b=>!b.noHome);
 function chRooms(){const me=st.branch,L=[{id:'all',name:'Semua Cabang'}];chBr().filter(b=>b.id!==me).forEach(b=>L.push({id:'p:'+[me,b.id].sort().join('|'),name:b.name}));return L}
-function chUnreadBy(rd){const o={};chRooms().forEach(rm=>{o[rm.id]=S.chat.filter(m=>m.room===rm.id&&m.from!==st.branch&&m.t>(rd[rm.id]||0)).length});return o}
+function chUnreadBy(rd){const o={};chRooms().forEach(rm=>{o[rm.id]=S.chat.filter(m=>m.kind!=='read'&&m.room===rm.id&&m.from!==st.branch&&m.t>(rd[rm.id]||0)).length});return o}
 function chUnread(){const u=chUnreadBy(chRead());return Object.values(u).reduce((a,b)=>a+b,0)}
+const CHK1='<svg width="16" height="11" viewBox="0 0 16 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 6l3.5 3.5L11.5 1.5"/></svg>',CHK2='<svg width="20" height="11" viewBox="0 0 20 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 6l3.5 3.5L11.5 1.5M8 8.5l1 1L15.5 1.5"/></svg>';
+function chTick(m,rcv){if(m._p)return'<i class="ch-tk" style="color:#94a3b8" title="Mengirim...">'+CHK1+'</i>';const rd=rcv.some(r=>r.room===m.room&&r.branch!==st.branch&&(r.upto||0)>=m.t);return rd?'<i class="ch-tk" style="color:#16a34a" title="Sudah dibaca">'+CHK2+'</i>':'<i class="ch-tk" style="color:#16a34a" title="Terkirim">'+CHK1+'</i>'}
 function chWho(){return st.owner?((getProfile().name||'').trim()||'Harpa'):((getProfile().name||'').trim()||roleName())}
 const chTm=t=>new Date(t).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}),chDt=t=>new Date(t).toLocaleDateString('id-ID',{weekday:'short',day:'numeric',month:'short'});
 function renderChat(){
   const el=$('#chat-body');if(!el)return;
   const rooms=chRooms();if(!st.chRoom||!rooms.some(x=>x.id===st.chRoom))st.chRoom='all';
   const room=st.chRoom,rd=chRead(),un=chUnreadBy(rd),me=st.branch;
-  const msgs=S.chat.filter(m=>m.room===room).sort((a,b)=>a.t-b.t).slice(-200);
+  const msgs=S.chat.filter(m=>m.kind!=='read'&&m.room===room).sort((a,b)=>a.t-b.t).slice(-200);
   const act=document.activeElement,hadF=act&&act.id==='ch-in';const draft=st.chDraft||'';
   let h='<h2 style="margin:0 0 4px">Chat antar cabang</h2><p class="muted" style="font-size:13px;margin:0 0 10px">Anda masuk sebagai <b>'+esc(branchName(me))+'</b>. Pilih ruang obrolan di bawah.</p>';
   h+='<div class="ch-rooms">'+rooms.map(x=>'<button class="btn sm'+(x.id===room?' main':'')+'" data-act="croom" data-v="'+esc(x.id)+'">'+esc(x.name)+(un[x.id]&&x.id!==room?' <span class="ch-dot">'+un[x.id]+'</span>':'')+'</button>').join('')+'</div>';
-  let lastD='';
+  let lastD='';const rcv=S.chat.filter(x=>x.kind==='read');
   h+='<div class="ch-msgs" id="ch-msgs">'+(msgs.length?msgs.map(m=>{const d=chDt(m.t),sep=d!==lastD?'<div class="ch-sep">'+esc(d)+'</div>':'';lastD=d;const mine=m.from===me;
-    return sep+'<div class="ch-m'+(mine?' me':'')+'"><div class="ch-h">'+(m.adm?'<b class="ch-adm">ADMIN</b> '+esc('- '+(m.who||'Harpa')):esc((m.fromName||branchName(m.from))+' \u00b7 '+(m.who||'')))+' <span>'+chTm(m.t)+'</span></div>'+(m.text?'<div class="ch-t">'+esc(m.text)+'</div>':'')
+    return sep+'<div class="ch-m'+(mine?' me':'')+'"><div class="ch-h">'+(m.adm?'<b class="ch-adm">ADMIN</b> '+esc('- '+(m.who||'Harpa')):esc((m.fromName||branchName(m.from))+' \u00b7 '+(m.who||'')))+' <span>'+chTm(m.t)+(mine?chTick(m,rcv):'')+'</span></div>'+(m.text?'<div class="ch-t">'+esc(m.text)+'</div>':'')
      +((m.tags||[]).length?'<div class="ch-tags">'+m.tags.map(g=>g.k==='o'?'<button class="ch-tag" data-act="oreceipt" data-id="'+esc(g.id)+'">\ud83d\udcc4 '+esc(g.l)+'</button>':'<button class="ch-tag" data-act="citem" data-id="'+esc(g.id)+'">\ud83d\udce6 '+esc(g.l)+'</button>').join('')+'</div>':'')+'</div>'}).join(''):'<p class="muted" style="text-align:center;margin-top:30px">Belum ada pesan. Mulai obrolan di bawah.</p>')+'</div>';
   const tg=st.chTag||[];
   h+=(tg.length?'<div class="ch-tags" style="margin-top:8px">'+tg.map((g,i)=>'<button class="ch-tag" data-act="ctagdel" data-i="'+i+'">'+(g.k==='o'?'\ud83d\udcc4 ':'\ud83d\udce6 ')+esc(g.l)+' \u2715</button>').join('')+'</div>':'')
@@ -1426,6 +1429,7 @@ function renderChat(){
   el.innerHTML=h;
   const inp=$('#ch-in');if(inp){inp.value=draft;if(hadF){inp.focus();try{inp.setSelectionRange(draft.length,draft.length)}catch(e){}}}
   const bx=$('#ch-msgs');if(bx)bx.scrollTop=bx.scrollHeight;
+  if(db&&st.tab==='chat'&&!st.ro&&msgs.length){const lt=msgs[msgs.length-1].t;st.chRcv=st.chRcv||{};if(lt>(st.chRcv[room]||0)){st.chRcv[room]=lt;put('chat','rd_'+room.replace(/[^\w]/g,'_')+'_'+st.branch,{kind:'read',room,branch:st.branch,upto:lt,t:Date.now()}).catch(()=>{})}}
   if(st.tab==='chat'){const last=msgs.length?msgs[msgs.length-1].t:0;if(last>(rd[room]||0)){rd[room]=last;try{localStorage.setItem(CHR,JSON.stringify(rd))}catch(e){}renderNav()}}
 }
 function chPickList(q){q=(q||'').toLowerCase().trim();const L=[];
@@ -1435,7 +1439,7 @@ function chPickList(q){q=(q||'').toLowerCase().trim();const L=[];
 function chPickHtml(q){const L=chPickList(q);return L.length?L.map(x=>'<button class="btn" style="display:block;width:100%;text-align:left;margin-bottom:6px" data-act="ctagadd" data-k="'+x.k+'" data-id="'+esc(x.id)+'" data-l="'+esc(x.l)+'">'+(x.k==='o'?'\ud83d\udcc4 ':'\ud83d\udce6 ')+esc(x.l)+' <small class="muted">'+esc(x.sub)+'</small></button>').join(''):'<p class="muted">Tidak ada yang cocok.</p>'}
 document.addEventListener('input',e=>{const t=e.target;if(!t)return;if(t.id==='ch-in')st.chDraft=t.value;else if(t.id==='ct-q'){const b=$('#ct-list');if(b)b.innerHTML=chPickHtml(t.value)}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='ch-in'){e.preventDefault();const b=document.querySelector('[data-act="csend"]');if(b)b.click()}});
-function chNotify(prev){try{if(!prev)return;const mine=new Set(chRooms().map(x=>x.id));const n=S.chat.filter(m=>!prev.has(m.id)&&m.from!==st.branch&&mine.has(m.room));
+function chNotify(prev){try{if(!prev)return;const mine=new Set(chRooms().map(x=>x.id));const n=S.chat.filter(m=>m.kind!=='read'&&!prev.has(m.id)&&m.from!==st.branch&&mine.has(m.room));
   if(n.length&&!(st.tab==='chat'&&!document.hidden)){const m=n[n.length-1];toast('Pesan baru dari '+(m.fromName||branchName(m.from))+': '+String(m.text||'(tag)').slice(0,40))}}catch(e){}}
 function renderKalk(){
   const root=document.getElementById('kalk-body');if(!root)return;
@@ -4067,7 +4071,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='fb-
     await b.commit();toast('Impor selesai: '+n.toLocaleString('id-ID')+' data.')}catch(x){toast('Impor gagal: '+((x&&x.code)||'error'))}});
 
 /* ---------- Pembaruan aplikasi (OTA lewat Firebase / manual) ---------- */
-const APP_VERSION='1.0.87';
+const APP_VERSION='1.0.88';
 const verCmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0?1:-1}return 0};
 const verOf=t=>{const m=/const APP_VERSION='(\d+(?:\.\d+){0,3})'/.exec(t||'');return m?m[1]:''};
 const b64enc=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s)};
@@ -4173,9 +4177,9 @@ async function init(){
     const onErr=err=>{clearTimeout(timer);st.loaded=true;banner('Data tidak bisa dimuat ('+((err&&err.code)||'error')+').');render()};
     COLS.forEach(col=>{
       const ref=db.collection(col),q=col==='items'||col==='partners'||col==='branches'||col==='profiles'||col==='config'?ref:ref.orderBy('t','desc').limit(1000);
-      q.onSnapshot(snap=>{
+      q.onSnapshot(col==='chat'?{includeMetadataChanges:true}:{},snap=>{
         const prevCh=col==='chat'?(st.chInit?new Set(S.chat.map(x=>x.id)):null):null;
-        S[col]=fromSnap(snap);
+        S[col]=col==='chat'?snap.docs.map(d=>Object.assign({id:d.id,_p:d.metadata.hasPendingWrites},d.data())):fromSnap(snap);
         if(col==='chat'){chNotify(prevCh);st.chInit=true}
         if(col==='items')st.loaded=true;
         if(col==='profiles')st.pfLoaded=true;
