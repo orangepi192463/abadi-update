@@ -934,6 +934,7 @@ const myGudang=()=>{const m=S.profiles.find(x=>x.id===myPid());return m&&m.gudan
 const empBranch=()=>{if(st.role!=='karyawan')return '';const g=myGudang();return g&&S.branches.some(b=>b.id===g)||g===DEF&&!S.branches.length?g:''};
 function getProfile(){let v={};try{v=JSON.parse(localStorage.getItem(st.owner?'tokoku-profile-pemilik':'tokoku-profile')||'{}')||{}}catch(e){v={}}return v}
 const CHANGELOG=[
+ {v:'1.0.90',d:'28 Des 2026',n:[],f:['Perbaikan: data artefak tidak termuat ("Data belum bisa dijangkau") sejak v1.0.88','Chat: centang terkirim/dibaca tetap berfungsi']},
  {v:'1.0.89',d:'28 Des 2026',n:['Ada ikon keluar (log out) di sebelah tulisan Karyawan di bagian atas'],f:[]},
  {v:'1.0.88',d:'28 Des 2026',n:['Chat: tanda centang seperti WhatsApp. Centang 1 abu-abu = sedang mengirim, centang 1 hijau = terkirim, centang 2 hijau = sudah dibaca'],f:[]},
  {v:'1.0.87',d:'28 Des 2026',n:['Chat: pesan pemilik tampil sebagai "ADMIN - Harpa" tanpa nama cabang'],f:[]},
@@ -3476,7 +3477,7 @@ document.addEventListener('click',async e=>{
     case 'cat':st.cat=el.dataset.c;renderGrid();break;
     case 'croom':st.chRoom=el.dataset.v;renderChat();break;
     case 'csend':{if(st.ro)break;const inp=$('#ch-in'),tx=((inp&&inp.value)||'').trim(),tg=st.chTag||[];if(!tx&&!tg.length)break;
-      st.chDraft='';st.chTag=[];try{await put('chat',uid(),{room:st.chRoom||'all',from:st.branch,fromName:branchName(st.branch),who:chWho(),text:tx,tags:tg,adm:!!st.owner,t:Date.now()})}catch(e){st.chDraft=tx;st.chTag=tg;toast('Pesan gagal terkirim ('+((e&&e.code)||'error')+'). '+(e&&e.code==='permission-denied'?'Aturan Firebase belum mengizinkan chat, lihat panduan dari Claude.':'Periksa koneksi internet.'))}renderChat();break}
+      st.chDraft='';st.chTag=[];const cid=uid();try{await put('chat',cid,{room:st.chRoom||'all',from:st.branch,fromName:branchName(st.branch),who:chWho(),text:tx,tags:tg,adm:!!st.owner,t:Date.now()});{const mm=S.chat.find(x=>x.id===cid);if(mm)mm._p=false}}catch(e){st.chDraft=tx;st.chTag=tg;toast('Pesan gagal terkirim ('+((e&&e.code)||'error')+'). '+(e&&e.code==='permission-denied'?'Aturan Firebase belum mengizinkan chat, lihat panduan dari Claude.':'Periksa koneksi internet.'))}renderChat();break}
     case 'ctagpick':modal('<div class="receipt" role="dialog" aria-label="Tag" style="font-family:var(--f-body);width:min(520px,100%)"><h3>Tag pesanan / barang</h3><input class="field" id="ct-q" placeholder="Cari nomor SP, nama konsumen, atau barang" autocomplete="off" style="width:100%;margin:8px 0"><div id="ct-list" style="max-height:50vh;overflow:auto">'+chPickHtml('')+'</div></div>');break;
     case 'ctagadd':st.chTag=(st.chTag||[]).concat([{k:el.dataset.k,id:el.dataset.id,l:el.dataset.l}]).slice(0,3);closeModal();renderChat();break;
     case 'ctagdel':{const a=(st.chTag||[]).slice();a.splice(+el.dataset.i,1);st.chTag=a;renderChat();break}
@@ -4072,7 +4073,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='fb-
     await b.commit();toast('Impor selesai: '+n.toLocaleString('id-ID')+' data.')}catch(x){toast('Impor gagal: '+((x&&x.code)||'error'))}});
 
 /* ---------- Pembaruan aplikasi (OTA lewat Firebase / manual) ---------- */
-const APP_VERSION='1.0.89';
+const APP_VERSION='1.0.90';
 const verCmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0?1:-1}return 0};
 const verOf=t=>{const m=/const APP_VERSION='(\d+(?:\.\d+){0,3})'/.exec(t||'');return m?m[1]:''};
 const b64enc=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s)};
@@ -4178,7 +4179,7 @@ async function init(){
     const onErr=err=>{clearTimeout(timer);st.loaded=true;banner('Data tidak bisa dimuat ('+((err&&err.code)||'error')+').');render()};
     COLS.forEach(col=>{
       const ref=db.collection(col),q=col==='items'||col==='partners'||col==='branches'||col==='profiles'||col==='config'?ref:ref.orderBy('t','desc').limit(1000);
-      q.onSnapshot(col==='chat'?{includeMetadataChanges:true}:{},snap=>{
+      q.onSnapshot(snap=>{
         const prevCh=col==='chat'?(st.chInit?new Set(S.chat.map(x=>x.id)):null):null;
         S[col]=col==='chat'?snap.docs.map(d=>Object.assign({id:d.id,_p:d.metadata.hasPendingWrites},d.data())):fromSnap(snap);
         if(col==='chat'){chNotify(prevCh);st.chInit=true}
