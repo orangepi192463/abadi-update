@@ -865,7 +865,7 @@ function inPeriod(t){
 
 /* ---------- navigasi ---------- */
 const EMP_TABS=['home','kasir','barang','uang','akun','chat','sjc','ongkir','kalk'],RO_TABS=['home','kalk'];
-const RO_OK=['fbmenu','fblogout','setskin','rmore','chlog','chcopy','sjc','bkstok','bksave','oimg','rstruk','hmimg','setmode','agimg','agview','agback','agtab','postruk','posave','poedit','poreset','tab','navmore','hm','hmnow','kt','kp','kspin','kreset','kview','brset','brmv','osort','osortset','brreset','hd','theme','settheme','closemodal','role','setrole','pinok'];
+const RO_OK=['fbmenu','fblogout','wacap','wacopy','waopen','setskin','rmore','chlog','chcopy','sjc','bkstok','bksave','oimg','rstruk','hmimg','setmode','agimg','agview','agback','agtab','postruk','posave','poedit','poreset','tab','navmore','hm','hmnow','kt','kp','kspin','kreset','kview','brset','brmv','osort','osortset','brreset','hd','theme','settheme','closemodal','role','setrole','pinok'];
 const ROLES=[['pemilik','Pemilik','Akses semua menu, termasuk hapus dan pengaturan.'],['owner','Owner','Hanya membaca menu Home (rekap). Tidak bisa mengubah data.'],['karyawan','Karyawan','Input Kasir dan Pesanan, stok masuk/keluar, serta kas kecil dan kas penjualan. Tidak bisa menghapus.']];
 const roleName=()=>(ROLES.find(r=>r[0]===st.role)||ROLES[2])[1];
 function setRole(r,save){if(!ROLES.some(x=>x[0]===r))r='karyawan';st.role=r;st.owner=r==='pemilik';st.ro=r==='owner';st.conf=null;st.kdelmode=false;st.saldoEdit=false;if(save){try{localStorage.setItem('tokoku-role',r)}catch(e){}}}
@@ -934,6 +934,7 @@ const myGudang=()=>{const m=S.profiles.find(x=>x.id===myPid());return m&&m.gudan
 const empBranch=()=>{if(st.role!=='karyawan')return '';const g=myGudang();return g&&S.branches.some(b=>b.id===g)||g===DEF&&!S.branches.length?g:''};
 function getProfile(){let v={};try{v=JSON.parse(localStorage.getItem(st.owner?'tokoku-profile-pemilik':'tokoku-profile')||'{}')||{}}catch(e){v={}}return v}
 const CHANGELOG=[
+ {v:'1.0.92',d:'28 Des 2026',n:['Tombol "Caption WA" (ikon WhatsApp) di jendela SP/KW/SJ setelah input kasir/pesanan: caption laporan grup WhatsApp dibuat otomatis (nama agen, barang, total, DP, sisa tagihan, catatan), tinggal salin dan tempel'],f:[]},
  {v:'1.0.91',d:'28 Des 2026',n:['Chat: kolom tulis pesan otomatis memanjang ke bawah jika pesan panjang, jadi seluruh tulisan terlihat (Enter = kirim, Shift+Enter = baris baru)'],f:[]},
  {v:'1.0.90',d:'28 Des 2026',n:[],f:['Perbaikan: data artefak tidak termuat ("Data belum bisa dijangkau") sejak v1.0.88','Chat: centang terkirim/dibaca tetap berfungsi']},
  {v:'1.0.89',d:'28 Des 2026',n:['Ada ikon keluar (log out) di sebelah tulisan Karyawan di bagian atas'],f:[]},
@@ -1740,6 +1741,24 @@ function sjDoc(s,ed){
 const docFn=(tab,s,ed)=>tab==='kw'?kwDoc(s,ed):tab==='sj'?sjDoc(s,ed):spDoc(s,false,ed);
 function docNow(){const s=st.docS;return st.docEditShown&&$('#docfit')?$('#docfit').innerHTML:(st.docHtml[st.docTab]||docFn(st.docTab,s))}
 function docKeep(){if(st.docEditShown&&$('#docfit')){st.docHtml[st.docTab]=$('#docfit').innerHTML.replace(/\scontenteditable="[^"]*"/g,'')}}
+const WAIC='<svg width="16" height="16" viewBox="0 0 24 24" style="vertical-align:-3px;margin-right:5px"><path fill="#25D366" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>';
+function waCap(s,tab){
+  const m=docMeta(s),T=(tab==='kw'?'KW':tab==='sj'?'SJ':'SP'),tc=x=>String(x||'').toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase()),n=x=>Math.round(x||0).toLocaleString('id-ID'),R=x=>'Rp '+n(x);
+  const amsen=s.ship!=='Kirim',buyer=tc(s.buyer||'Agen'),L=[];
+  L.push('*('+T+') '+buyer+' - '+(amsen?'Amsen':'Kirim')+'*');
+  if(m.who)L.push('*[ '+m.who+' ]*');
+  L.push(amsen?('Amsen '+(s.org?tc(s.org)+' ':'')+tc(branchName(bOf(s)))).trim():('Kirim ke '+(s.addr||m.alamat||'-')+(s.vehicle?' ('+s.vehicle+')':'')));
+  L.push('');
+  (s.items||[]).forEach(i=>{const it=item(i.id);L.push('\u00b7 '+((it&&it.code)||i.name)+' : '+n(i.qty)+' x '+n(i.price))});
+  L.push('');
+  const dp=m.isOrd?(s.dp||0):(s.paid||0);
+  L.push('*Total Pembelian : '+R(s.total)+'*');
+  L.push('*Pembayaran/ DP : '+(dp>0?R(dp):'-')+'*');
+  L.push('*Sisa Tagihan : '+(m.due>0?R(m.due):'Lunas')+'*');
+  const nt=(s.note||'').trim();
+  if(s.dueDate||nt){L.push('');if(s.dueDate){const d=s.dueDate.split('-');L.push('Tgl ambil/kirim: '+(d.length===3?d[2]+'/'+d[1]+'/'+d[0]:s.dueDate))}if(nt)L.push(nt)}
+  return L.join('\n');
+}
 function showDocs(s,tab){
   docKeep();
   if(!st.docS||st.docS!==s||(st.docS&&st.docS.id!==s.id)){st.docHtml={};st.docEdit=false;st.docEditShown=false}
@@ -1749,7 +1768,7 @@ function showDocs(s,tab){
   modal('<div class="receipt" role="dialog" aria-label="Dokumen" style="font-family:var(--f-body);width:min(780px,100%)"><div class="seg2" role="group" aria-label="Dokumen"><button data-act="dtab" data-v="sp" aria-pressed="'+(!kw&&!sj)+'">'+(m.isOrd?'Surat Pesanan':'SP / Nota')+'</button><button data-act="dtab" data-v="kw" aria-pressed="'+kw+'">Kwitansi</button><button data-act="dtab" data-v="sj" aria-pressed="'+sj+'">Surat Jalan</button></div>'
     +(ed?'<div class="muted" style="font-size:12.5px;margin-top:8px">Mode edit: ketuk tulisan untuk memperbaikinya. Ketuk kotak centang untuk mengubah. Tekan <b>Selesai edit</b> bila sudah.</div>':'')
     +'<div id="docwrap" style="margin:10px 0;background:#fff;border-radius:6px;overflow:hidden;border:'+(ed?'2px dashed var(--accent)':'1px solid var(--line)')+'"><div id="docfit" style="width:720px;transform-origin:top left"'+(ed?' contenteditable="true" spellcheck="false"':'')+'>'+body+'</div></div>'
-    +'<div class="acts"><button class="btn'+(ed?' main':'')+'" data-act="dedit">'+(ed?'Selesai edit':'Edit tulisan')+'</button>'+(kept?'<button class="btn" data-act="dreset">Kembalikan asli</button>':'')+'<button class="btn main" data-act="dsave">Simpan gambar</button>'+'<button class="btn" data-act="closemodal">Tutup</button></div></div>');
+    +'<div class="acts"><button class="btn" data-act="wacap" title="Caption otomatis untuk grup WhatsApp">'+WAIC+'Caption WA</button><button class="btn'+(ed?' main':'')+'" data-act="dedit">'+(ed?'Selesai edit':'Edit tulisan')+'</button>'+(kept?'<button class="btn" data-act="dreset">Kembalikan asli</button>':'')+'<button class="btn main" data-act="dsave">Simpan gambar</button>'+'<button class="btn" data-act="closemodal">Tutup</button></div></div>');
   st.docEditShown=ed;fitDoc();
 }
 document.addEventListener('input',e=>{if(e.target.closest&&e.target.closest('#docfit'))fitDoc()});
@@ -3517,6 +3536,9 @@ document.addEventListener('click',async e=>{
       try{if(dl){await dl.save({filename:'Cetak-'+no+(asli?'-asli':'')+'.html',data:new Blob([html],{type:'text/html'})});toast('File cetak diunduh. Buka file itu.')}else{toast('Simpan tidak tersedia di perangkat ini')}}catch(e){if(!(e&&e.code==='declined'))toast('Gagal membuat file cetak.')}
       break}
     case 'dotw':st.dotW=+el.dataset.v||80;showDot();break;
+    case 'wacap':{if(!st.docS)break;docKeep();const tx=waCap(st.docS,st.docTab);modal('<div class="receipt" role="dialog" aria-label="Caption WhatsApp" style="font-family:var(--f-body);width:min(560px,100%)"><h3>'+WAIC+'Caption WhatsApp</h3><div class="muted" style="font-size:12.5px;margin:6px 0">Kirim gambar dulu ke grup (Simpan gambar), lalu tempel caption ini. Tulisan bisa diubah sebelum disalin.</div><textarea class="field" id="wa-t" rows="12" style="width:100%;text-align:left;font-family:var(--f-body);white-space:pre-wrap">'+esc(tx)+'</textarea><div class="acts"><button class="btn main" data-act="wacopy">Salin caption</button><button class="btn" data-act="waopen">Buka WhatsApp</button><button class="btn" data-act="dotback">Kembali</button></div></div>');break}
+    case 'wacopy':{const t=$('#wa-t');if(t){t.select();try{navigator.clipboard.writeText(t.value).then(()=>toast('Caption disalin. Tempel di grup WhatsApp.'),()=>{document.execCommand('copy');toast('Caption disalin.')})}catch(x){try{document.execCommand('copy');toast('Caption disalin.')}catch(y){}}}break}
+    case 'waopen':{const t=$('#wa-t');if(t)window.open('https://wa.me/?text='+encodeURIComponent(t.value),'_blank');break}
     case 'dotback':if(st.docS)showDocs(st.docS,st.docTab);break;
     case 'dotsave':{const s2=st.docS;if(!s2)break;const txt=dotText(s2,st.docTab||'sp',st.dotW||80),blob=new Blob([txt+'\r\n'],{type:'text/plain'}),tb=st.docTab,fname=(tb==='kw'?'Kwitansi-':tb==='sj'?'SuratJalan-':'SP-')+String(docMeta(s2).no).replace(/[^\w-]+/g,'_')+'.txt';
       try{if(dl){await dl.save({filename:fname,data:blob});toast('File disimpan')}else{toast('Simpan tidak tersedia, pakai Salin teks')}}catch(e){if(!(e&&e.code==='declined'))toast('Gagal menyimpan, pakai Salin teks')}break}
@@ -4075,7 +4097,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='fb-
     await b.commit();toast('Impor selesai: '+n.toLocaleString('id-ID')+' data.')}catch(x){toast('Impor gagal: '+((x&&x.code)||'error'))}});
 
 /* ---------- Pembaruan aplikasi (OTA lewat Firebase / manual) ---------- */
-const APP_VERSION='1.0.91';
+const APP_VERSION='1.0.92';
 const verCmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0?1:-1}return 0};
 const verOf=t=>{const m=/const APP_VERSION='(\d+(?:\.\d+){0,3})'/.exec(t||'');return m?m[1]:''};
 const b64enc=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s)};
