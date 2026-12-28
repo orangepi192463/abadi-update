@@ -934,6 +934,7 @@ const myGudang=()=>{const m=S.profiles.find(x=>x.id===myPid());return m&&m.gudan
 const empBranch=()=>{if(st.role!=='karyawan')return '';const g=myGudang();return g&&S.branches.some(b=>b.id===g)||g===DEF&&!S.branches.length?g:''};
 function getProfile(){let v={};try{v=JSON.parse(localStorage.getItem(st.owner?'tokoku-profile-pemilik':'tokoku-profile')||'{}')||{}}catch(e){v={}}return v}
 const CHANGELOG=[
+ {v:'1.0.94',d:'28 Des 2026',n:['Jendela Lunasi pesanan: jumlah "Sudah dibayar" bisa diubah lewat tombol Ubah (khusus pemilik); catatan kas ikut disesuaikan'],f:[]},
  {v:'1.0.93',d:'28 Des 2026',n:['Tombol Caption WA dipindah menjadi ikon WhatsApp di sebelah ikon cetak (pojok kanan atas jendela SP/KW/SJ), tampilan lebih simpel'],f:[]},
  {v:'1.0.92',d:'28 Des 2026',n:['Tombol "Caption WA" (ikon WhatsApp) di jendela SP/KW/SJ setelah input kasir/pesanan: caption laporan grup WhatsApp dibuat otomatis (nama agen, barang, total, DP, sisa tagihan, catatan), tinggal salin dan tempel'],f:[]},
  {v:'1.0.91',d:'28 Des 2026',n:['Chat: kolom tulis pesan otomatis memanjang ke bawah jika pesan panjang, jadi seluruh tulisan terlihat (Enter = kirim, Shift+Enter = baris baru)'],f:[]},
@@ -3971,7 +3972,7 @@ document.addEventListener('click',async e=>{
         +'<label class="fl" id="'+p+'-br-r" hidden>Disetor di cabang<select class="field fw" id="'+p+'-br">'+others.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('')+'</select></label>'
         +'<label class="fl" id="'+p+'-ac-r" hidden>Masuk ke<select class="field fw" id="'+p+'-ac"><option value="kas">Kas Penjualan</option><option value="kecil">Kas Kecil</option></select></label></div>';
       st.olSisa=sisa;
-      modal('<div class="receipt" role="dialog" aria-label="Pelunasan pesanan" style="font-family:var(--f-body);width:min(620px,100%)"><h3>Lunasi pesanan</h3><div class="c">'+esc(o.custName||'')+' · '+docNo('PS',o)+'</div><hr><div class="r"><span>Total</span><span>'+fmt(o.total)+'</span></div><div class="r"><span>Sudah dibayar</span><span>'+fmt(ordPaid(o))+'</span></div><div class="r t"><span>Sisa tagihan</span><span>'+fmt(sisa)+'</span></div>'
+      modal('<div class="receipt" role="dialog" aria-label="Pelunasan pesanan" style="font-family:var(--f-body);width:min(620px,100%)"><h3>Lunasi pesanan</h3><div class="c">'+esc(o.custName||'')+' · '+docNo('PS',o)+'</div><hr><div class="r"><span>Total</span><span>'+fmt(o.total)+'</span></div><div class="r"><span>Sudah dibayar</span><span>'+((st.owner&&!st.ro)?'<button class="btn sm" type="button" data-act="ohedit" data-id="'+o.id+'" style="margin-right:8px" title="Ubah jumlah yang sudah dibayar">Ubah</button>':'')+fmt(ordPaid(o))+'</span></div><div class="r t"><span>Sisa tagihan</span><span>'+fmt(sisa)+'</span></div>'
         +'<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">'+col('od','DP','0','Uang muka tambahan')+col('ol','Pelunasan','0','Isi hanya kalau pembayaran melunasi')+'</div><div style="margin-top:8px;text-align:left"><button class="btn sm" type="button" data-act="olfill">Lunasi semua sisa ('+fmt(sisa)+')</button></div>'
         +'<div class="c" style="margin-top:8px">Isi salah satu atau keduanya. Setelah total pembayaran menutup tagihan, pesanan dihitung sebagai omset. Stok baru berkurang saat pesanan diselesaikan.</div><div class="acts"><button class="btn main" data-act="olunas2" data-id="'+o.id+'">Simpan pembayaran</button><button class="btn" data-act="closemodal">Batal</button></div></div>');break}
     case 'olfill':{const d=Math.max(0,Math.round(+(($('#od-a')||{}).value)||0)),a=$('#ol-a');if(a)a.value=Math.max(0,(st.olSisa||0)-d);break}
@@ -4098,7 +4099,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='fb-
     await b.commit();toast('Impor selesai: '+n.toLocaleString('id-ID')+' data.')}catch(x){toast('Impor gagal: '+((x&&x.code)||'error'))}});
 
 /* ---------- Pembaruan aplikasi (OTA lewat Firebase / manual) ---------- */
-const APP_VERSION='1.0.93';
+const APP_VERSION='1.0.94';
 const verCmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0?1:-1}return 0};
 const verOf=t=>{const m=/const APP_VERSION='(\d+(?:\.\d+){0,3})'/.exec(t||'');return m?m[1]:''};
 const b64enc=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s)};
