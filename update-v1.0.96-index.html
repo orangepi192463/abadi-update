@@ -291,6 +291,7 @@ h2.t{font-family:var(--f-display);font-size:20px;margin:0 0 12px}
 .row.big{font-family:var(--f-display);font-weight:700;font-size:26px;padding:10px 0 6px;border-top:1px dashed var(--muted);margin-top:6px}
 .row label{color:var(--muted)}
 .field{width:140px;text-align:right;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);font-family:var(--f-mono)}
+.field:not([type=number]):not([inputmode=numeric]):not([inputmode=decimal]):not([type=checkbox]):not([type=radio]),.receipt input:not([type=number]):not([inputmode=numeric]):not([inputmode=decimal]):not([type=checkbox]):not([type=radio]):not([type=range]){text-align:left}.field[type=search],.field[type=text]:not([inputmode]),.field:not([type]):not([inputmode]),textarea.field{font-family:var(--f-body)}
 select.field{font-family:var(--f-body);text-align:left;width:190px;max-width:55%}
 .seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}
 #methods{grid-template-columns:repeat(5,1fr)}
@@ -934,6 +935,7 @@ const myGudang=()=>{const m=S.profiles.find(x=>x.id===myPid());return m&&m.gudan
 const empBranch=()=>{if(st.role!=='karyawan')return '';const g=myGudang();return g&&S.branches.some(b=>b.id===g)||g===DEF&&!S.branches.length?g:''};
 function getProfile(){let v={};try{v=JSON.parse(localStorage.getItem(st.owner?'tokoku-profile-pemilik':'tokoku-profile')||'{}')||{}}catch(e){v={}}return v}
 const CHANGELOG=[
+ {v:'1.0.96',d:'28 Des 2026',n:['Kolom pencarian dan isian teks di seluruh aplikasi kini rata kiri (tulisan dari kiri ke kanan), kolom angka tetap rata kanan'],f:[]},
  {v:'1.0.95',d:'28 Des 2026',n:['Kartu pesanan: pilihan "Ambil dari" dan "dan" dipindah ke baris bawah sebelah kiri, tombol "Ambil per rit" dihapus dari kartu pesanan'],f:[]},
  {v:'1.0.94',d:'28 Des 2026',n:['Jendela Lunasi pesanan: jumlah "Sudah dibayar" bisa diubah lewat tombol Ubah (khusus pemilik); catatan kas ikut disesuaikan'],f:[]},
  {v:'1.0.93',d:'28 Des 2026',n:['Tombol Caption WA dipindah menjadi ikon WhatsApp di sebelah ikon cetak (pojok kanan atas jendela SP/KW/SJ), tampilan lebih simpel'],f:[]},
@@ -4100,7 +4102,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='fb-
     await b.commit();toast('Impor selesai: '+n.toLocaleString('id-ID')+' data.')}catch(x){toast('Impor gagal: '+((x&&x.code)||'error'))}});
 
 /* ---------- Pembaruan aplikasi (OTA lewat Firebase / manual) ---------- */
-const APP_VERSION='1.0.95';
+const APP_VERSION='1.0.96';
 const verCmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0?1:-1}return 0};
 const verOf=t=>{const m=/const APP_VERSION='(\d+(?:\.\d+){0,3})'/.exec(t||'');return m?m[1]:''};
 const b64enc=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s)};
