@@ -934,6 +934,7 @@ const myGudang=()=>{const m=S.profiles.find(x=>x.id===myPid());return m&&m.gudan
 const empBranch=()=>{if(st.role!=='karyawan')return '';const g=myGudang();return g&&S.branches.some(b=>b.id===g)||g===DEF&&!S.branches.length?g:''};
 function getProfile(){let v={};try{v=JSON.parse(localStorage.getItem(st.owner?'tokoku-profile-pemilik':'tokoku-profile')||'{}')||{}}catch(e){v={}}return v}
 const CHANGELOG=[
+ {v:'1.0.95',d:'28 Des 2026',n:['Kartu pesanan: pilihan "Ambil dari" dan "dan" dipindah ke baris bawah sebelah kiri, tombol "Ambil per rit" dihapus dari kartu pesanan'],f:[]},
  {v:'1.0.94',d:'28 Des 2026',n:['Jendela Lunasi pesanan: jumlah "Sudah dibayar" bisa diubah lewat tombol Ubah (khusus pemilik); catatan kas ikut disesuaikan'],f:[]},
  {v:'1.0.93',d:'28 Des 2026',n:['Tombol Caption WA dipindah menjadi ikon WhatsApp di sebelah ikon cetak (pojok kanan atas jendela SP/KW/SJ), tampilan lebih simpel'],f:[]},
  {v:'1.0.92',d:'28 Des 2026',n:['Tombol "Caption WA" (ikon WhatsApp) di jendela SP/KW/SJ setelah input kasir/pesanan: caption laporan grup WhatsApp dibuat otomatis (nama agen, barang, total, DP, sisa tagihan, catatan), tinggal salin dan tempel'],f:[]},
@@ -3226,16 +3227,16 @@ function renderOrders(){
     if(oActive(o)&&(o.total||0)-ordPaid(o)>0)acts+='<button class="btn sm" data-act="olunas" data-id="'+o.id+'">Lunasi</button>';
     if(oActive(o))acts+='<button class="btn sm main" data-act="ofinish" data-id="'+o.id+'">Selesaikan</button>'+(st.owner?'<button class="btn sm danger" data-act="ocancel" data-id="'+o.id+'">Batalkan</button>':'');
     if(oActive(o)&&!st.ro)acts+='<button class="btn sm" data-act="oedit" data-id="'+o.id+'">Edit</button>';
-    if(oActive(o)&&!st.ro&&(remQ(o).some(q=>q>0)||(o.pick||[]).length))acts+='<button class="btn sm" data-act="opick" data-id="'+o.id+'"> Ambil per rit'.trim()+((o.pick||[]).length?' / ubah':'')+'</button>';
+    let orgRow='';
     if(owed>0&&!st.ro)acts+='<button class="btn sm main" data-act="ohut" data-id="'+o.id+'">Edit</button>';
     acts+='<button class="btn sm" data-act="oreceipt" data-id="'+o.id+'">Lihat struk</button>';
     if(canAg()&&agenBr(o)&&o.status!=='batal')acts+='<button class="btn sm" data-act="agview" data-id="'+o.id+'">Laporan agen</button>';
     if(!oActive(o)&&st.owner&&!st.ro)acts+='<button class="btn sm danger" data-act="odel" data-id="'+o.id+'">'+(st.conf===o.id?'Yakin hapus?':'Hapus')+'</button>';
-    if(oActive(o)&&!st.ro)acts+='<label class="oorg">Ambil dari <select data-oorg="'+o.id+'" aria-label="Ambil barang dari"><option value="">-</option><option'+(o.org==='Gudang'?' selected':'')+'>Gudang</option><option'+(o.org==='Pabrik'?' selected':'')+'>Pabrik</option><option value="Kantor"'+(o.org==='Kantor'?' selected':'')+'>Request kantor lain</option></select></label>'+(o.org?'<label class="oorg">dan <select data-oorg2="'+o.id+'" aria-label="Ambil juga dari"><option value="">-</option>'+[['Gudang','Gudang'],['Pabrik','Pabrik'],['Kantor','Request kantor lain']].filter(x=>x[0]!==o.org).map(x=>'<option value="'+x[0]+'"'+(o.org2===x[0]?' selected':'')+'>'+x[1]+'</option>').join('')+'</select></label>':'');
+    if(oActive(o)&&!st.ro)orgRow+='<label class="oorg">Ambil dari <select data-oorg="'+o.id+'" aria-label="Ambil barang dari"><option value="">-</option><option'+(o.org==='Gudang'?' selected':'')+'>Gudang</option><option'+(o.org==='Pabrik'?' selected':'')+'>Pabrik</option><option value="Kantor"'+(o.org==='Kantor'?' selected':'')+'>Request kantor lain</option></select></label>'+(o.org?'<label class="oorg">dan <select data-oorg2="'+o.id+'" aria-label="Ambil juga dari"><option value="">-</option>'+[['Gudang','Gudang'],['Pabrik','Pabrik'],['Kantor','Request kantor lain']].filter(x=>x[0]!==o.org).map(x=>'<option value="'+x[0]+'"'+(o.org2===x[0]?' selected':'')+'>'+x[1]+'</option>').join('')+'</select></label>':'');
     return '<div class="ord"><div class="row2" style="border:0;padding-bottom:4px"><div><div class="n">'+esc(o.custName||'Tanpa nama')+'<span class="tag '+stt[1]+'">'+stt[0]+'</span>'+flag+'</div>'
       +'<div class="m">'+esc(o.items.map(i=>i.name+' ×'+i.qty.toLocaleString('id-ID')).join(', '))+'<br>'+(o.dueDate?'Ambil atau kirim '+fmtDate(new Date(o.dueDate+'T12:00:00').getTime())+' · ':'')+docNo('PS',o)+(o.phone?' · '+esc(o.phone):'')+(o.ship?'<br>'+esc(shipText(o))+(o.ongkir?' · ongkir '+fmt(o.ongkir):''):'')+(o.note?'<br>'+esc(o.note):'')+(oActive(o)&&(o.pick||[]).length?'<br><b>Sudah diambil:</b> '+esc(o.items.map((i,k)=>[i,remQ(o)[k]]).filter(x=>x[1]<x[0].qty).map(x=>x[0].name+' ×'+(x[0].qty-x[1]).toLocaleString('id-ID')).join(', '))+'<br><b>Belum diambil:</b> '+(esc(o.items.map((i,k)=>[i,remQ(o)[k]]).filter(x=>x[1]>0).map(x=>x[0].name+' ×'+x[1].toLocaleString('id-ID')).join(', '))||'-'):'')+(oActive(o)&&o.org==='Kantor'&&o.reqStatus==='ditolak'?'<br><b>Request ditolak'+(o.reqReason?': '+esc(o.reqReason):'')+'</b> · pilih sumber barang lain':'')+'</div></div>'
       +'<div class="a" style="flex-direction:column;align-items:flex-end;gap:2px"><span class="amt">'+fmt(o.total)+'</span><span class="m">'+(o.status==='selesai'?'Dibayar '+fmt(Math.max(0,(o.total||0)-owed))+' · sisa '+fmt(owed):'Dibayar '+fmt(ordPaid(o))+' · sisa '+fmt(Math.max(0,(o.total||0)-ordPaid(o))))+'</span></div></div>'
-      +(acts?'<div class="inl" data-noimg="1">'+acts+'</div>':'')+'</div>';
+      +(acts?'<div class="inl" data-noimg="1">'+acts+'</div>':'')+(orgRow?'<div class="inl" data-noimg="1" style="margin-top:6px">'+orgRow+'</div>':'')+'</div>';
   }).join(''):'<div class="empty"><b>Belum ada pesanan</b>'+(st.of==='aktif'?'Tekan Pesanan baru untuk mencatat pesanan konsumen.':'Tidak ada pesanan pada tampilan ini.')+'</div>';
 }
 async function saveCartOrder(){
@@ -4099,7 +4100,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='fb-
     await b.commit();toast('Impor selesai: '+n.toLocaleString('id-ID')+' data.')}catch(x){toast('Impor gagal: '+((x&&x.code)||'error'))}});
 
 /* ---------- Pembaruan aplikasi (OTA lewat Firebase / manual) ---------- */
-const APP_VERSION='1.0.94';
+const APP_VERSION='1.0.95';
 const verCmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0?1:-1}return 0};
 const verOf=t=>{const m=/const APP_VERSION='(\d+(?:\.\d+){0,3})'/.exec(t||'');return m?m[1]:''};
 const b64enc=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s)};
