@@ -841,6 +841,15 @@ function addMx(m){const r=m&&m.firstElementChild;if(!r||!r.classList||!r.classLi
 new MutationObserver(ms=>{for(const x of ms)x.addedNodes.forEach(n=>{if(n.nodeType===1&&n.classList.contains('modal'))addMx(n)})}).observe(document.body,{childList:true});
 function modal(html){const m=$('#modal');m.innerHTML=html;m.hidden=false;addMx(m)}
 function closeModal(){$('#modal').hidden=true;st.retur=null}
+(function(){const M=$('#modal');let dn=null;
+M.addEventListener('mousedown',e=>{dn=e.target});
+M.addEventListener('click',e=>{if(e.target===M&&dn===M&&!M.hidden)closeModal();dn=null});
+document.addEventListener('keydown',e=>{if(M.hidden)return;
+ if(e.key==='Escape'){closeModal();return}
+ if(e.key!=='Enter'||e.shiftKey||e.isComposing)return;
+ const t=e.target;if(!t||!M.contains(t)||t.tagName!=='INPUT'||t.id==='pin-in'||t.id==='ct-q'||t.type==='search'||t.hasAttribute('data-sjq'))return;
+ const b=M.querySelector('.acts .btn.main:not([disabled])')||M.querySelector('.btn.main:not([disabled])');
+ if(b){e.preventDefault();b.click()}})})();
 async function run(fn,errMsg){try{await fn();return true}catch(e){toast(errMsg||'Gagal menyimpan. Coba lagi.');return false}finally{render()}}
 
 /* ---------- data bantu ---------- */
@@ -935,6 +944,7 @@ const myGudang=()=>{const m=S.profiles.find(x=>x.id===myPid());return m&&m.gudan
 const empBranch=()=>{if(st.role!=='karyawan')return '';const g=myGudang();return g&&S.branches.some(b=>b.id===g)||g===DEF&&!S.branches.length?g:''};
 function getProfile(){let v={};try{v=JSON.parse(localStorage.getItem(st.owner?'tokoku-profile-pemilik':'tokoku-profile')||'{}')||{}}catch(e){v={}}return v}
 const CHANGELOG=[
+ {v:'1.0.98',d:'28 Des 2026',n:['Jendela pop-up: tekan Enter di kolom isian untuk menyimpan (tanpa klik Simpan), klik di luar jendela atau tekan Esc untuk menutup'],f:[]},
  {v:'1.0.97',d:'28 Des 2026',n:['Daftar pesanan Selesai/Semua/Batal diurutkan menurut yang terbaru diselesaikan di paling atas'],f:[]},
  {v:'1.0.96',d:'28 Des 2026',n:['Kolom pencarian dan isian teks di seluruh aplikasi kini rata kiri (tulisan dari kiri ke kanan), kolom angka tetap rata kanan'],f:[]},
  {v:'1.0.95',d:'28 Des 2026',n:['Kartu pesanan: pilihan "Ambil dari" dan "dan" dipindah ke baris bawah sebelah kiri, tombol "Ambil per rit" dihapus dari kartu pesanan'],f:[]},
@@ -4103,7 +4113,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='fb-
     await b.commit();toast('Impor selesai: '+n.toLocaleString('id-ID')+' data.')}catch(x){toast('Impor gagal: '+((x&&x.code)||'error'))}});
 
 /* ---------- Pembaruan aplikasi (OTA lewat Firebase / manual) ---------- */
-const APP_VERSION='1.0.97';
+const APP_VERSION='1.0.98';
 const verCmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0?1:-1}return 0};
 const verOf=t=>{const m=/const APP_VERSION='(\d+(?:\.\d+){0,3})'/.exec(t||'');return m?m[1]:''};
 const b64enc=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s)};
