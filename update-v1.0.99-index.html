@@ -944,6 +944,7 @@ const myGudang=()=>{const m=S.profiles.find(x=>x.id===myPid());return m&&m.gudan
 const empBranch=()=>{if(st.role!=='karyawan')return '';const g=myGudang();return g&&S.branches.some(b=>b.id===g)||g===DEF&&!S.branches.length?g:''};
 function getProfile(){let v={};try{v=JSON.parse(localStorage.getItem(st.owner?'tokoku-profile-pemilik':'tokoku-profile')||'{}')||{}}catch(e){v={}}return v}
 const CHANGELOG=[
+ {v:'1.0.99',d:'29 Des 2026',n:[],f:['SP/KW/SJ: sisa tagihan sekarang sudah memotong pembayaran kedua (pelunasan), tidak hanya DP','SP: kolom Pembayaran ikut mencentang metode pembayaran kedua (mis. Tunai + QRIS)','Caption WA: Pembayaran/DP menjumlahkan semua pembayaran']},
  {v:'1.0.98',d:'28 Des 2026',n:['Jendela pop-up: tekan Enter di kolom isian untuk menyimpan (tanpa klik Simpan), klik di luar jendela atau tekan Esc untuk menutup'],f:[]},
  {v:'1.0.97',d:'28 Des 2026',n:['Daftar pesanan Selesai/Semua/Batal diurutkan menurut yang terbaru diselesaikan di paling atas'],f:[]},
  {v:'1.0.96',d:'28 Des 2026',n:['Kolom pencarian dan isian teks di seluruh aplikasi kini rata kiri (tulisan dari kiri ke kanan), kolom angka tetap rata kanan'],f:[]},
@@ -1640,11 +1641,12 @@ function terbilang(n){n=Math.floor(Math.abs(n));const u=['','satu','dua','tiga',
   return n===0?'nol':f(n)}
 const nrp=n=>Math.round(n).toLocaleString('id-ID');
 const meth=s=>s.method||s.dpMethod||'';
+const meth2=s=>(s.status&&!s.type&&(s.lunasPaid||0)>0)?(s.lunasMethod||''):'';
 const payTxt=s=>s.pay1&&s.pay2?'Tunai '+nrp(s.pay1.amt)+' + '+s.pay2.m+(s.pay2.bank?' '+String(acctName(s.pay2.bank)).replace(/^Transfer ke /,''):'')+' '+nrp(s.pay2.amt):'';
 function docMeta(s){
   const isOrd=!!s.status&&!s.type,pc=partner(s.custId),br=bOf(s),b=branchList().find(x=>x.id===br)||{name:branchName(br)};
   const paid=isOrd?(s.dp||0):(s.paid||0);
-  return{buyer:String(s.buyer||'Agen').toUpperCase(),isOrd,pc,b,no:s.sj||docNo(isOrd?'PS':'PJ',s),paid,due:isOrd?Math.max(0,(s.total||0)-(s.dp||0)):(s.due||0),
+  return{buyer:String(s.buyer||'Agen').toUpperCase(),isOrd,pc,b,no:s.sj||docNo(isOrd?'PS':'PJ',s),paid,due:isOrd?Math.max(0,(s.total||0)-(s.dp||0)-(s.lunasPaid||0)):(s.due||0),
     kop:'ABADI UTAMA '+shortBr(b.name),addr:b.addr||'',tel:b.phone||'',who:s.custName||(pc&&pc.name)||'',alamat:(pc&&pc.addr)||s.addr||'',phone:(pc&&pc.phone)||s.phone||''};
 }
 const docLunas=s=>{try{if(!s||s.type==='retur'||!(s.total>0))return false;return (!!s.status&&!s.type)?((s.dp||0)+(s.lunasPaid||0)>=s.total):outstanding('sales',s)<=0}catch(e){return false}};
@@ -1678,7 +1680,7 @@ function spDoc(s,kw,ed){
    +'<div style="border-top:1px solid #000;margin-top:6px;padding-top:4px">'+lr('Sub Total',nrp(s.subtotal))+(s.discount?lr('Diskon','-'+nrp(s.discount)):'')+(s.ongkir?lr('Ongkos Kirim',nrp(s.ongkir)):'')+((s.discount||s.ongkir)?lr('TOTAL',nrp(s.total),1):'')+'</div>'
    +'<div style="margin-top:8px">Kirim/ Ambil Tgl : <span style="display:inline-block;border:1px solid #000;padding:2px 8px;min-width:230px;max-width:100%;box-sizing:border-box">'+esc(kt)+'</span></div>'
    +'<div style="display:flex;gap:16px;margin-top:8px"><div style="flex:1.7;min-width:0;line-height:1.7">'
-   +'<div>'+lab('Pembayaran')+cbx(meth(s)==='Tunai'||!!s.pay1,'Tunai')+cbx(meth(s)==='Transfer'||(!!s.pay2&&s.pay2.m==='Transfer'),'Transfer')+cbx(meth(s)==='QRIS'||(!!s.pay2&&s.pay2.m==='QRIS'),'QRIS')+cbx(meth(s)==='Kredit','dari SJ/ Kredit')+'</div>'
+   +'<div>'+lab('Pembayaran')+cbx(meth(s)==='Tunai'||meth2(s)==='Tunai'||!!s.pay1,'Tunai')+cbx(meth(s)==='Transfer'||meth2(s)==='Transfer'||(!!s.pay2&&s.pay2.m==='Transfer'),'Transfer')+cbx(meth(s)==='QRIS'||meth2(s)==='QRIS'||(!!s.pay2&&s.pay2.m==='QRIS'),'QRIS')+cbx(meth(s)==='Kredit','dari SJ/ Kredit')+'</div>'
    +'<div>'+lab('Kendaraan')+cbx(s.vehicle==='Truck','Truck')+cbx(s.vehicle==='Engkel','Engkel')+cbx(s.vehicle==='Carry','Carry')+cbx(s.ship==='Amsen','Amsen')+'</div>'
    +'<div>'+lab('MB/ Kuli')+cbx(s.mb==='Pabrik','Pabrik')+cbx(s.mb==='Gudang','Gudang')+cbx(s.mb==='Konsumen','Konsumen')+'</div>'
    +'<div>'+lab('Kirim/ Amsen')+cbx((s.org==='Pabrik'||s.org2==='Pabrik'),'Pabrik')+cbx((s.org==='Gudang'||s.org2==='Gudang'),'Gudang')+'</div>'
@@ -1767,7 +1769,7 @@ function waCap(s,tab){
   L.push('');
   (s.items||[]).forEach(i=>{const it=item(i.id);L.push('\u00b7 '+((it&&it.code)||i.name)+' : '+n(i.qty)+' x '+n(i.price))});
   L.push('');
-  const dp=m.isOrd?(s.dp||0):(s.paid||0);
+  const dp=m.isOrd?((s.dp||0)+(s.lunasPaid||0)):(s.paid||0);
   L.push('*Total Pembelian : '+R(s.total)+'*');
   L.push('*Pembayaran/ DP : '+(dp>0?R(dp):'-')+'*');
   L.push('*Sisa Tagihan : '+(m.due>0?R(m.due):'Lunas')+'*');
@@ -4027,9 +4029,9 @@ document.addEventListener('click',async e=>{
     case 'ocancel2':cancelOrder(id,el.dataset.r==='1');break;
     case 'rmore':st.recentN=(st.recentN||8)+20;render();break;
     case 'sjc':{const k=el.dataset.k,d=(k==='o'?S.orders:S.sales).find(x=>x.id===id);if(!d)break;
-      if(k==='o'){const sl=d.status==='selesai'?S.sales.find(x=>x.id===d.saleId):null;showDocs(sl?((d.pick||[]).length?Object.assign({},sl,{pick:d.pick,pickDone:true}):sl):Object.assign({},d,{id:d.id,dp:ordPaid(d)}),'sj')}else showDocs(Object.assign({},d),'sj');break}
+      if(k==='o'){const sl=d.status==='selesai'?S.sales.find(x=>x.id===d.saleId):null;showDocs(sl?((d.pick||[]).length?Object.assign({},sl,{pick:d.pick,pickDone:true}):sl):Object.assign({},d,{id:d.id}),'sj')}else showDocs(Object.assign({},d),'sj');break}
     case 'oreceipt':{const o=S.orders.find(x=>x.id===id);if(!o)break;const s=o.status==='selesai'?S.sales.find(x=>x.id===o.saleId):null;
-      if(s)showDocs((o.pick||[]).length?Object.assign({},s,{pick:o.pick,pickDone:true}):s);else if(o.status==='selesai')toast('Struk tidak ditemukan di 1.000 transaksi terakhir.');else showDocs(Object.assign({},o,{id:o.id,dp:ordPaid(o)}));break}
+      if(s)showDocs((o.pick||[]).length?Object.assign({},s,{pick:o.pick,pickDone:true}):s);else if(o.status==='selesai')toast('Struk tidak ditemukan di 1.000 transaksi terakhir.');else showDocs(Object.assign({},o,{id:o.id}));break}
     case 'btab':st.btab=el.dataset.v;renderBarang();window.scrollTo(0,0);break;
     case 'mvf':st.mvf=el.dataset.v;renderMoves();break;
     case 'mvdel':{
@@ -4113,7 +4115,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='fb-
     await b.commit();toast('Impor selesai: '+n.toLocaleString('id-ID')+' data.')}catch(x){toast('Impor gagal: '+((x&&x.code)||'error'))}});
 
 /* ---------- Pembaruan aplikasi (OTA lewat Firebase / manual) ---------- */
-const APP_VERSION='1.0.98';
+const APP_VERSION='1.0.99';
 const verCmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0?1:-1}return 0};
 const verOf=t=>{const m=/const APP_VERSION='(\d+(?:\.\d+){0,3})'/.exec(t||'');return m?m[1]:''};
 const b64enc=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s)};
