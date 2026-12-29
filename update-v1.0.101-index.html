@@ -945,6 +945,7 @@ const empBranch=()=>{if(st.role!=='karyawan')return '';const g=myGudang();return
 function getProfile(){let v={};try{v=JSON.parse(localStorage.getItem(st.owner?'tokoku-profile-pemilik':'tokoku-profile')||'{}')||{}}catch(e){v={}}return v}
 const CHANGELOG=[
  {v:'1.0.100',d:'29 Des 2026',n:['Aplikasi Windows: tampilan bisa diperbesar/diperkecil seperti browser. Ctrl + (zoom in), Ctrl - (zoom out), Ctrl 0 (kembali normal), atau Ctrl + roda mouse. Ukuran zoom diingat.'],f:[]},
+ {v:'1.0.101',d:'29 Des 2026',n:['Kredit agen: di jendela Bayar/Edit ada tombol "Edit item & harga" (khusus pemilik) untuk mengubah jumlah dan harga pesanan yang sudah terkirim. Stok dan sisa kredit ikut menyesuaikan.'],f:[]},
  {v:'1.0.99',d:'29 Des 2026',n:[],f:['SP/KW/SJ: sisa tagihan sekarang sudah memotong pembayaran kedua (pelunasan), tidak hanya DP','SP: kolom Pembayaran ikut mencentang metode pembayaran kedua (mis. Tunai + QRIS)','Caption WA: Pembayaran/DP menjumlahkan semua pembayaran']},
  {v:'1.0.98',d:'28 Des 2026',n:['Jendela pop-up: tekan Enter di kolom isian untuk menyimpan (tanpa klik Simpan), klik di luar jendela atau tekan Esc untuk menutup'],f:[]},
  {v:'1.0.97',d:'28 Des 2026',n:['Daftar pesanan Selesai/Semua/Batal diurutkan menurut yang terbaru diselesaikan di paling atas'],f:[]},
@@ -3769,7 +3770,37 @@ document.addEventListener('click',async e=>{
       const col=(p,t,amt,hint)=>'<div style="flex:1 1 230px;min-width:0;border:1px solid var(--line);border-radius:10px;padding:10px;text-align:left"><b>'+t+'</b><div class="muted" style="font-size:12.5px;margin-bottom:6px">'+hint+'</div><label class="fl">Jumlah (Rp)<input class="field fw" id="'+p+'-a" type="number" min="0" max="'+owed+'" value="'+amt+'" inputmode="numeric"></label><label class="fl">Masuk ke<select class="field fw" id="'+p+'-d">'+payDestOpts(o,'a:kas')+'</select></label></div>';
       modal('<div class="receipt" role="dialog" aria-label="Pelunasan kredit" style="font-family:var(--f-body);width:min(620px,100%)"><h3>Pelunasan kredit</h3><div class="c">'+esc(o.custName||'')+' &middot; '+docNo('PS',o)+'</div><hr><div class="r"><span>Total pesanan</span><span>'+fmt(o.total)+'</span></div><div class="r"><span>Sudah dibayar</span><span>'+fmt(Math.max(0,(o.total||0)-owed))+'</span></div><div class="r t"><span>Sisa kredit</span><span>'+fmt(owed)+'</span></div>'
        +'<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">'+col('hu1','DP 1',owed,'Pembayaran pertama')+col('hu2','DP 2',0,'Pembayaran kedua (isi bila agen bayar bertahap)')+'</div>'
-       +'<div class="c" style="margin-top:8px">Isi 0 pada kolom yang belum dibayar. Pembayaran tercatat sebagai Pelunasan piutang di kas.</div><div class="acts"><button class="btn main" data-act="ohutsave" data-id="'+o.id+'">Simpan pembayaran</button><button class="btn" data-act="closemodal">Batal</button></div></div>');break}
+       +'<div class="c" style="margin-top:8px">Isi 0 pada kolom yang belum dibayar. Pembayaran tercatat sebagai Pelunasan piutang di kas.</div><div class="acts"><button class="btn main" data-act="ohutsave" data-id="'+o.id+'">Simpan pembayaran</button>'+((st.owner&&!st.ro)?'<button class="btn" data-act="ohitems" data-id="'+o.id+'">Edit item &amp; harga</button>':'')+'<button class="btn" data-act="closemodal">Batal</button></div></div>');break}
+    case 'ohitems':{if(!st.owner||st.ro)break;const o=S.orders.find(x=>x.id===id),sl=o&&o.saleId&&S.sales.find(x=>x.id===o.saleId);if(!o||!sl){toast('Data penjualan pesanan ini tidak ditemukan.');break}
+      const noQty=(o.pick||[]).length>0;
+      modal('<div class="receipt" role="dialog" aria-label="Edit item pesanan" style="font-family:var(--f-body);width:min(640px,100%)"><h3>Edit item &amp; harga</h3><div class="c">'+esc(o.custName||'')+' &middot; '+docNo('PS',o)+'</div><hr>'
+       +'<div class="muted" style="font-size:12.5px;margin-bottom:8px">Pesanan sudah terkirim. Mengubah jumlah ikut menyesuaikan stok, dan mengubah total ikut menyesuaikan sisa kredit.'+(noQty?' Jumlah tidak bisa diubah karena pesanan ini diambil per rit, hanya harga.':'')+'</div>'
+       +'<div style="display:grid;grid-template-columns:1fr 90px 120px;gap:6px 8px;align-items:center;text-align:left"><b>Barang</b><b>Jumlah</b><b>Harga (Rp)</b>'
+       +o.items.map((i,k)=>'<span style="min-width:0">'+esc(i.name)+'</span><input class="field" id="ei-q'+k+'" type="number" min="1" value="'+i.qty+'" inputmode="numeric"'+(noQty?' disabled':'')+'><input class="field" id="ei-p'+k+'" type="number" min="0" value="'+i.price+'" inputmode="numeric">').join('')+'</div>'
+       +'<div class="c" style="margin-top:8px">Ongkir '+fmt(o.ongkir||0)+' &middot; Diskon '+fmt(o.discount||0)+' tetap.</div><div class="acts"><button class="btn main" data-act="ohitemsave" data-id="'+o.id+'">Simpan perubahan</button><button class="btn" data-act="ohut" data-id="'+o.id+'">Kembali</button></div></div>');break}
+    case 'ohitemsave':{if(!st.owner||st.ro)break;const o=S.orders.find(x=>x.id===id),sl=o&&o.saleId&&S.sales.find(x=>x.id===o.saleId);if(!o||!sl)break;
+      const noQty=(o.pick||[]).length>0,items=[];
+      for(let k=0;k<o.items.length;k++){const q=noQty?o.items[k].qty:parseInt(($('#ei-q'+k)||{}).value,10),p=parseInt(($('#ei-p'+k)||{}).value,10);
+        if(!(q>0)||isNaN(p)||p<0){toast('Isi jumlah (minimal 1) dan harga dengan benar.');return}
+        items.push(Object.assign({},o.items[k],{qty:q,price:p}))}
+      const sub=sum(items,l=>l.qty*l.price),disc=Math.min(o.discount||0,sub),total=sub-disc+(o.ongkir||0),dT=total-(o.total||0),br=bOf(sl),alloc=(sl.alloc||[]).map(a=>Object.assign({},a));
+      const paidSoFar=(o.total||0)-ordOwed(o);
+      if(total<paidSoFar){toast('Total baru ('+fmt(total)+') lebih kecil dari yang sudah dibayar ('+fmt(paidSoFar)+').');return}
+      const ch=[];
+      for(let k=0;k<items.length;k++){const d=items[k].qty-o.items[k].qty;if(!d)continue;
+        const ent=alloc.find(a=>a.id===items[k].id),tb=(ent&&ent.b)||br,it=item(items[k].id);
+        if(d>0&&it&&stockAt(it,tb)<d){toast('Stok '+items[k].name+' di '+branchName(tb)+' kurang ('+stockAt(it,tb)+').');return}
+        ch.push({k,d,tb,ent})}
+      if(!ch.length&&!dT&&items.every((i,k)=>i.price===o.items[k].price)){closeModal();break}
+      closeModal();const now=Date.now();
+      const ok=await run(async()=>{
+        for(const c of ch){const i=items[c.k];await bump(i.id,-c.d,undefined,c.tb);
+          await put('moves',uid(),{t:now,type:c.d>0?'keluar':'masuk',itemId:i.id,name:i.name,qty:Math.abs(c.d),unit:(item(i.id)||{}).unit||'',note:'Revisi pesanan '+docNo('PS',o)+' ('+o.items[c.k].qty.toLocaleString('id-ID')+' \u2192 '+i.qty.toLocaleString('id-ID')+')',branch:c.tb,saleId:sl.id,log:c.tb===br});
+          if(c.ent)c.ent.q=(c.ent.q||0)+c.d}
+        await patch('orders',o.id,{items,subtotal:sub,total});
+        await patch('sales',sl.id,{items:sl.items.map((x,k)=>Object.assign({},x,{qty:items[k]?items[k].qty:x.qty,price:items[k]?items[k].price:x.price})),alloc,subtotal:sub,total,due:Math.max(0,(sl.due||0)+dT)});
+      },'Perubahan gagal disimpan sebagian. Periksa stok dan pesanan.');
+      if(ok){toast('Item pesanan diperbarui. Total baru '+fmt(total));render()}break}
     case 'ohutsave':{const o=S.orders.find(x=>x.id===id);if(!o)break;const owed=ordOwed(o),sl=o.saleId&&S.sales.find(x=>x.id===o.saleId);
       const rd=p=>({a:Math.max(0,Math.round(+(($('#'+p+'-a')||{}).value)||0)),d:($('#'+p+'-d')||{}).value||'a:kas'}),P=[rd('hu1'),rd('hu2')].filter(x=>x.a>0),tot=P.reduce((a,x)=>a+x.a,0);
       if(!sl||owed<=0){toast('Tagihan kredit tidak ditemukan.');break}
@@ -4116,7 +4147,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='fb-
     await b.commit();toast('Impor selesai: '+n.toLocaleString('id-ID')+' data.')}catch(x){toast('Impor gagal: '+((x&&x.code)||'error'))}});
 
 /* ---------- Pembaruan aplikasi (OTA lewat Firebase / manual) ---------- */
-const APP_VERSION='1.0.100';
+const APP_VERSION='1.0.101';
 const verCmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0?1:-1}return 0};
 const verOf=t=>{const m=/const APP_VERSION='(\d+(?:\.\d+){0,3})'/.exec(t||'');return m?m[1]:''};
 const b64enc=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s)};
