@@ -944,6 +944,7 @@ const myGudang=()=>{const m=S.profiles.find(x=>x.id===myPid());return m&&m.gudan
 const empBranch=()=>{if(st.role!=='karyawan')return '';const g=myGudang();return g&&S.branches.some(b=>b.id===g)||g===DEF&&!S.branches.length?g:''};
 function getProfile(){let v={};try{v=JSON.parse(localStorage.getItem(st.owner?'tokoku-profile-pemilik':'tokoku-profile')||'{}')||{}}catch(e){v={}}return v}
 const CHANGELOG=[
+ {v:'1.0.100',d:'29 Des 2026',n:['Aplikasi Windows: tampilan bisa diperbesar/diperkecil seperti browser. Ctrl + (zoom in), Ctrl - (zoom out), Ctrl 0 (kembali normal), atau Ctrl + roda mouse. Ukuran zoom diingat.'],f:[]},
  {v:'1.0.99',d:'29 Des 2026',n:[],f:['SP/KW/SJ: sisa tagihan sekarang sudah memotong pembayaran kedua (pelunasan), tidak hanya DP','SP: kolom Pembayaran ikut mencentang metode pembayaran kedua (mis. Tunai + QRIS)','Caption WA: Pembayaran/DP menjumlahkan semua pembayaran']},
  {v:'1.0.98',d:'28 Des 2026',n:['Jendela pop-up: tekan Enter di kolom isian untuk menyimpan (tanpa klik Simpan), klik di luar jendela atau tekan Esc untuk menutup'],f:[]},
  {v:'1.0.97',d:'28 Des 2026',n:['Daftar pesanan Selesai/Semua/Batal diurutkan menurut yang terbaru diselesaikan di paling atas'],f:[]},
@@ -4115,7 +4116,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='fb-
     await b.commit();toast('Impor selesai: '+n.toLocaleString('id-ID')+' data.')}catch(x){toast('Impor gagal: '+((x&&x.code)||'error'))}});
 
 /* ---------- Pembaruan aplikasi (OTA lewat Firebase / manual) ---------- */
-const APP_VERSION='1.0.99';
+const APP_VERSION='1.0.100';
 const verCmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0?1:-1}return 0};
 const verOf=t=>{const m=/const APP_VERSION='(\d+(?:\.\d+){0,3})'/.exec(t||'');return m?m[1]:''};
 const b64enc=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s)};
@@ -4193,6 +4194,15 @@ async function synRun(){const J=SYN_J;if(!J||!fbIsOwner())return;SYN_J=null;clos
     const chk=[];let bad=0;for(const c of cols){const sn=await fbFs.collection(c).get();let n=0;sn.forEach(()=>n++);const want=Object.keys(J[c]).length+(c==='config'?0:0);if(n<want)bad++;chk.push(c+': '+n+'/'+want)}
     modal('<div class="receipt" role="dialog" aria-label="Singkron" style="font-family:var(--f-body)"><h3>'+(bad?'Singkron belum lengkap':'Singkron selesai')+'</h3><div class="c">'+set.toLocaleString('id-ID')+' dokumen ditulis, '+del.toLocaleString('id-ID')+' dihapus.<br><span class="muted" style="font-size:12.5px">Hasil cek: '+esc(chk.join(' · '))+'</span></div><hr><div class="acts"><button class="btn main" data-act="synrestart">Mulai ulang aplikasi</button></div></div>')}
   catch(x){modal('<div class="receipt" role="dialog" aria-label="Singkron" style="font-family:var(--f-body)"><h3>Singkron gagal</h3><div class="c">Penyebab: <b>'+esc(String((x&&(x.code||x.message))||'error'))+'</b><br>Foto layar ini lalu kirim ke Claude.</div><hr><div class="acts"><button class="btn" data-act="closemodal">Tutup</button></div></div>')}}
+(function(){if(!window.desktop||/Mac/i.test(navigator.platform))return;
+var Z=1;try{Z=parseFloat(localStorage.getItem('tokoku-zoom'))||1}catch(e){}
+function ap(z,say){Z=Math.max(.5,Math.min(2.5,Math.round(z*10)/10));document.documentElement.style.zoom=Z;try{localStorage.setItem('tokoku-zoom',Z)}catch(e){}if(say&&typeof toast==='function')toast('Zoom '+Math.round(Z*100)+'%')}
+ap(Z,false);
+document.addEventListener('keydown',function(e){if(!(e.ctrlKey||e.metaKey)||e.altKey)return;var k=e.key;
+ if(k==='+'||k==='='||k==='Add'){e.preventDefault();ap(Z+.1,true)}
+ else if(k==='-'||k==='_'||k==='Subtract'){e.preventDefault();ap(Z-.1,true)}
+ else if(k==='0'){e.preventDefault();ap(1,true)}},true);
+window.addEventListener('wheel',function(e){if(!e.ctrlKey)return;e.preventDefault();ap(Z+(e.deltaY<0?.1:-.1),true)},{passive:false})})();
 async function bootBackend(){
   if(!fbReady()){fbSetup();return new Promise(()=>{})}
   firebase.initializeApp(FBC);fbAuth=firebase.auth();fbFs=firebase.firestore();
