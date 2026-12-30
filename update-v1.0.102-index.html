@@ -945,6 +945,7 @@ const empBranch=()=>{if(st.role!=='karyawan')return '';const g=myGudang();return
 function getProfile(){let v={};try{v=JSON.parse(localStorage.getItem(st.owner?'tokoku-profile-pemilik':'tokoku-profile')||'{}')||{}}catch(e){v={}}return v}
 const CHANGELOG=[
  {v:'1.0.100',d:'29 Des 2026',n:['Aplikasi Windows: tampilan bisa diperbesar/diperkecil seperti browser. Ctrl + (zoom in), Ctrl - (zoom out), Ctrl 0 (kembali normal), atau Ctrl + roda mouse. Ukuran zoom diingat.'],f:[]},
+ {v:'1.0.102',d:'30 Des 2026',n:['Kredit konsumen: di jendela Pembayaran kredit, kalau metode Transfer dipilih muncul pilihan bank tujuan (BCA, BRI, Mandiri, BNI, Bank Jatim, BSI), dan uangnya masuk ke saldo bank itu'],f:[]},
  {v:'1.0.101',d:'29 Des 2026',n:['Kredit agen: di jendela Bayar/Edit ada tombol "Edit item & harga" (khusus pemilik) untuk mengubah jumlah dan harga pesanan yang sudah terkirim. Stok dan sisa kredit ikut menyesuaikan.'],f:[]},
  {v:'1.0.99',d:'29 Des 2026',n:[],f:['SP/KW/SJ: sisa tagihan sekarang sudah memotong pembayaran kedua (pelunasan), tidak hanya DP','SP: kolom Pembayaran ikut mencentang metode pembayaran kedua (mis. Tunai + QRIS)','Caption WA: Pembayaran/DP menjumlahkan semua pembayaran']},
  {v:'1.0.98',d:'28 Des 2026',n:['Jendela pop-up: tekan Enter di kolom isian untuk menyimpan (tanpa klik Simpan), klik di luar jendela atau tekan Esc untuk menutup'],f:[]},
@@ -3494,7 +3495,7 @@ $('#bank').addEventListener('change',e=>{st.bank=e.target.value});
 $('#m2').addEventListener('change',updatePay);
 $('#o-dpb').innerHTML=bankOpts();
 $('#o-dpm').addEventListener('change',()=>{$('#o-dpb-l').hidden=$('#o-dpm').value!=='Transfer'});
-document.addEventListener('change',e=>{if(e.target.id==='of-m'){const r=$('#of-b-r');if(r)r.hidden=e.target.value!=='Transfer';['of-k','of-kd'].forEach(i=>{const x=$('#'+i);if(x)x.hidden=e.target.value!=='Kredit'})}{if(e.target.id==='se-m'){const r=$('#se-b-r');if(r)r.hidden=e.target.value!=='Transfer'}const mm=/^(ol|od)-m$/.exec(e.target.id||'');if(mm){const p=mm[1],r=$('#'+p+'-b-r');if(r)r.hidden=e.target.value!=='Transfer';[p+'-br-r',p+'-ac-r'].forEach(i=>{const x=$('#'+i);if(x)x.hidden=e.target.value!=='Setor'})}}});
+document.addEventListener('change',e=>{if(e.target.id==='kk-m'){const r=$('#kk-b-r');if(r)r.hidden=e.target.value!=='Transfer'}if(e.target.id==='of-m'){const r=$('#of-b-r');if(r)r.hidden=e.target.value!=='Transfer';['of-k','of-kd'].forEach(i=>{const x=$('#'+i);if(x)x.hidden=e.target.value!=='Kredit'})}{if(e.target.id==='se-m'){const r=$('#se-b-r');if(r)r.hidden=e.target.value!=='Transfer'}const mm=/^(ol|od)-m$/.exec(e.target.id||'');if(mm){const p=mm[1],r=$('#'+p+'-b-r');if(r)r.hidden=e.target.value!=='Transfer';[p+'-br-r',p+'-ac-r'].forEach(i=>{const x=$('#'+i);if(x)x.hidden=e.target.value!=='Setor'})}}});
 document.addEventListener('change',e=>{const sel=e.target.closest&&e.target.closest('[data-ofsrc]');if(!sel)return;(st.ofprefs=st.ofprefs||{})[sel.dataset.ofsrc]=sel.value;const m=$('#of-m');const keepM=m&&m.value;try{openFinish(st.ofid,true)}catch(err){toast('Gagal memuat pilihan: '+(err&&err.message||err));return}if(keepM&&$('#of-m')&&$('#of-m').tagName==='SELECT'){$('#of-m').value=keepM;const r=$('#of-b-r');if(r)r.hidden=keepM!=='Transfer'}});
 $('#o-cust').addEventListener('change',()=>{const c=partner($('#o-cust').value);if(c){$('#o-name').value=c.name;$('#o-phone').value=c.phone||''}setOPrice()});
 $('#o-item').addEventListener('change',()=>{st.oform.last=$('#o-item').value;setOPrice()});
@@ -3947,10 +3948,10 @@ document.addEventListener('click',async e=>{
     case 'settheme':try{localStorage.setItem('tokoku-accent',el.dataset.v)}catch(e){}applyAccent(el.dataset.v);openTheme();break;
     case 'branches':openBranches();break;
     case 'kkpay':{const d=S.sales.find(x=>x.id===id);if(!d)break;const o=outstanding('sales',d);st.kkp=id;
-      modal('<div class="receipt" role="dialog" aria-label="Bayar kredit konsumen" style="font-family:var(--f-body)"><h3>Pembayaran kredit</h3><div class="c">'+esc(d.custName||'Tanpa nama')+' · '+docNo('PJ',d)+'<br>Sisa '+fmt(o)+'</div><hr><label class="lbl" for="kk-amt" style="display:block;margin-bottom:4px">Jumlah dibayar</label><input class="inp" id="kk-amt" type="number" min="1" max="'+o+'" step="1" value="'+o+'" inputmode="numeric" style="width:100%"><label class="lbl" for="kk-m" style="display:block;margin:10px 0 4px">Metode</label><select class="inp" id="kk-m" style="width:100%"><option>Tunai</option><option>Transfer</option></select><div class="acts"><button class="btn" data-act="closemodal">Batal</button><button class="btn main" data-act="kkpaysave">Simpan pembayaran</button></div></div>');break}
+      modal('<div class="receipt" role="dialog" aria-label="Bayar kredit konsumen" style="font-family:var(--f-body)"><h3>Pembayaran kredit</h3><div class="c">'+esc(d.custName||'Tanpa nama')+' · '+docNo('PJ',d)+'<br>Sisa '+fmt(o)+'</div><hr><label class="lbl" for="kk-amt" style="display:block;margin-bottom:4px">Jumlah dibayar</label><input class="inp" id="kk-amt" type="number" min="1" max="'+o+'" step="1" value="'+o+'" inputmode="numeric" style="width:100%"><label class="lbl" for="kk-m" style="display:block;margin:10px 0 4px">Metode</label><select class="inp" id="kk-m" style="width:100%"><option>Tunai</option><option>Transfer</option></select><div id="kk-b-r" hidden><label class="lbl" for="kk-b" style="display:block;margin:10px 0 4px">Transfer ke bank</label><select class="inp" id="kk-b" style="width:100%">'+bankOpts()+'</select></div><div class="acts"><button class="btn" data-act="closemodal">Batal</button><button class="btn main" data-act="kkpaysave">Simpan pembayaran</button></div></div>');break}
     case 'kkpaysave':{const d=S.sales.find(x=>x.id===st.kkp);if(!d)break;const o=outstanding('sales',d),amt=Math.min(num($('#kk-amt').value),o);if(amt<=0){toast('Isi jumlah pembayaran.');break}
-      const now=Date.now(),method=$('#kk-m').value;
-      const ok=await run(async()=>{await put('payments',uid(),{t:now,kind:'piutang',ref:d.id,partnerId:d.custId||'',partnerName:d.custName||'',amount:amt,method});await cashEntry(now,'in',amt,'Pelunasan piutang',docNo('PJ',d),d.id)},'Gagal mencatat pembayaran.');
+      const now=Date.now(),method=$('#kk-m').value,bank=method==='Transfer'?($('#kk-b').value||'bca'):'';
+      const ok=await run(async()=>{await put('payments',uid(),Object.assign({t:now,kind:'piutang',ref:d.id,partnerId:d.custId||'',partnerName:d.custName||'',amount:amt,method},bank?{bank}:{}));await cashEntry(now,'in',amt,'Pelunasan piutang',docNo('PJ',d)+(bank?' · '+acctName(bank):''),d.id,bOf(d),bank||'kas')},'Gagal mencatat pembayaran.');
       if(ok){closeModal();toast('Pembayaran dicatat')}break}
     case 'ktab':if(el.dataset.v==='kredit'&&!canAg())break;st.ktab=el.dataset.v;closeCart();render();break;
     case 'ofilter':st.of=el.dataset.v;renderOrders();break;
@@ -4147,7 +4148,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='fb-
     await b.commit();toast('Impor selesai: '+n.toLocaleString('id-ID')+' data.')}catch(x){toast('Impor gagal: '+((x&&x.code)||'error'))}});
 
 /* ---------- Pembaruan aplikasi (OTA lewat Firebase / manual) ---------- */
-const APP_VERSION='1.0.101';
+const APP_VERSION='1.0.102';
 const verCmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0?1:-1}return 0};
 const verOf=t=>{const m=/const APP_VERSION='(\d+(?:\.\d+){0,3})'/.exec(t||'');return m?m[1]:''};
 const b64enc=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s)};
