@@ -962,6 +962,7 @@ const myGudang=()=>{const m=S.profiles.find(x=>x.id===myPid());return m&&m.gudan
 const empBranch=()=>{if(st.role!=='karyawan')return '';const g=myGudang();return g&&S.branches.some(b=>b.id===g)||g===DEF&&!S.branches.length?g:''};
 function getProfile(){let v={};try{v=JSON.parse(localStorage.getItem(st.owner?'tokoku-profile-pemilik':'tokoku-profile')||'{}')||{}}catch(e){v={}}return v}
 const CHANGELOG=[
+ {v:'1.0.111',d:'31 Des 2026',n:['Singkron dari artefak sekarang bisa membawa chat. Pesan chat hanya ditambahkan ke Windows, tidak ada pesan yang dihapus'],f:[]},
  {v:'1.0.100',d:'29 Des 2026',n:['Aplikasi Windows: tampilan bisa diperbesar/diperkecil seperti browser. Ctrl + (zoom in), Ctrl - (zoom out), Ctrl 0 (kembali normal), atau Ctrl + roda mouse. Ukuran zoom diingat.'],f:[]},
  {v:'1.0.110',d:'31 Des 2026',n:['Urutan menu sekarang sama di semua perangkat (artefak, Windows, Mac) dan semua cabang. Pemilik yang mengatur lewat tekan lama 3 detik pada menu; urutan yang sudah diatur di artefak otomatis dipakai di Windows dan Mac'],f:[]},
  {v:'1.0.109',d:'31 Des 2026',n:[],f:['Chat otomatis: pesan pesanan yang cabangnya sudah berubah (diedit) sekarang diperbarui sendiri saat chat dibuka']},
@@ -4206,7 +4207,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='fb-
     await b.commit();toast('Impor selesai: '+n.toLocaleString('id-ID')+' data.')}catch(x){toast('Impor gagal: '+((x&&x.code)||'error'))}});
 
 /* ---------- Pembaruan aplikasi (OTA lewat Firebase / manual) ---------- */
-const APP_VERSION='1.0.110';
+const APP_VERSION='1.0.111';
 const verCmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0?1:-1}return 0};
 const verOf=t=>{const m=/const APP_VERSION='(\d+(?:\.\d+){0,3})'/.exec(t||'');return m?m[1]:''};
 const b64enc=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s)};
@@ -4267,7 +4268,7 @@ async function synLoad(file){
   let J;try{J=JSON.parse(await file.text())}catch(x){toast('Berkas bukan JSON yang benar.');return}
   const cols=COLS.filter(c=>J[c]&&typeof J[c]==='object');if(!J._singkron||!cols.length){toast('Ini bukan berkas singkron dari artefak.');return}
   SYN_J=J;const n=cols.reduce((a,c)=>a+Object.keys(J[c]).length,0);
-  modal('<div class="receipt" role="dialog" aria-label="Singkron" style="font-family:var(--f-body)"><h3>Singkron dari artefak</h3><div class="c">Data artefak tanggal <b>'+esc(String(J._singkron.tgl||'-'))+'</b> ('+n.toLocaleString('id-ID')+' dokumen) akan <b>menimpa semua data di Windows</b>. Data yang diinput karyawan di Windows akan hilang.</div><hr><div class="acts"><button class="btn danger" data-act="syngo">Singkron sekarang</button><button class="btn" data-act="closemodal">Batal</button></div></div>')}
+  modal('<div class="receipt" role="dialog" aria-label="Singkron" style="font-family:var(--f-body)"><h3>Singkron dari artefak</h3><div class="c">Data artefak tanggal <b>'+esc(String(J._singkron.tgl||'-'))+'</b> ('+n.toLocaleString('id-ID')+' dokumen) akan <b>menimpa semua data di Windows</b>. Data yang diinput karyawan di Windows akan hilang.'+(J.chat?' <br><span class="muted">Chat hanya ditambahkan, tidak ada pesan chat yang dihapus.</span>':'')+'</div><hr><div class="acts"><button class="btn danger" data-act="syngo">Singkron sekarang</button><button class="btn" data-act="closemodal">Batal</button></div></div>')}
 document.addEventListener('change',e=>{const t=e.target;if(!t||t.id!=='syn-file'||!t.files||!t.files[0])return;const f=t.files[0];t.value='';synLoad(f)});
 async function synPick(){if(window.showOpenFilePicker){try{const [h]=await window.showOpenFilePicker({id:'singkron',startIn:'downloads',types:[{description:'Berkas singkron',accept:{'application/json':['.json']}}]});synLoad(await h.getFile())}catch(e){if(!e||e.name!=='AbortError'){const f=$('#syn-file');if(f)f.click()}}return}const f=$('#syn-file');if(f)f.click()}
 async function synRun(){const J=SYN_J;if(!J||!fbIsOwner())return;SYN_J=null;closeModal();
@@ -4277,7 +4278,8 @@ async function synRun(){const J=SYN_J;if(!J||!fbIsOwner())return;SYN_J=null;clos
     for(const c of cols){
       const ex=await fbFs.collection(c).get(),have=new Set();
       ex.forEach(d=>have.add(d.id));
-      for(const id of Object.keys(J[c])){b.set(fbFs.doc(c+'/'+id),J[c][id]);k++;set++;await flush(false)}
+      for(const id of Object.keys(J[c])){if(c==='chat'&&J[c][id]&&J[c][id].kind==='read')continue;b.set(fbFs.doc(c+'/'+id),J[c][id]);k++;set++;await flush(false)}
+      if(c==='chat')continue;
       for(const id of have){if(c==='config'&&/^migr/.test(id))continue;if(!(id in J[c])){b.delete(fbFs.doc(c+'/'+id));k++;del++;await flush(false)}}
     }
     await flush(true);
