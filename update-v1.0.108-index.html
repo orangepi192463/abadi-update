@@ -961,6 +961,7 @@ const empBranch=()=>{if(st.role!=='karyawan')return '';const g=myGudang();return
 function getProfile(){let v={};try{v=JSON.parse(localStorage.getItem(st.owner?'tokoku-profile-pemilik':'tokoku-profile')||'{}')||{}}catch(e){v={}}return v}
 const CHANGELOG=[
  {v:'1.0.100',d:'29 Des 2026',n:['Aplikasi Windows: tampilan bisa diperbesar/diperkecil seperti browser. Ctrl + (zoom in), Ctrl - (zoom out), Ctrl 0 (kembali normal), atau Ctrl + roda mouse. Ukuran zoom diingat.'],f:[]},
+ {v:'1.0.108',d:'31 Des 2026',n:['Kalau pesanan diedit (cabang, barang, harga, dll), kiriman otomatisnya di chat Semua Cabang ikut diperbarui: teks, foto SP, dan nama cabang pengirim'],f:[]},
  {v:'1.0.107',d:'31 Des 2026',n:['Edit pesanan: pemilik bisa mengganti cabang pesanan (kolom "Cabang pesanan"). Catatan DP ikut pindah ke cabang baru. Tidak bisa jika barang sudah diambil atau diminta dari kantor lain'],f:[]},
  {v:'1.0.106',d:'31 Des 2026',n:['Kiriman otomatis ke chat Semua Cabang sekarang menyertakan foto SP (ketuk fotonya untuk memperbesar)'],f:[]},
  {v:'1.0.105',d:'31 Des 2026',n:['Setiap transaksi Kasir atau Pesanan baru yang tersimpan otomatis terkirim ke chat "Semua Cabang" (nama pembeli, barang, total, DP, sisa tagihan, cara ambil/kirim) lengkap dengan tag yang bisa diketuk untuk membuka SP/SJ'],f:[]},
@@ -1465,11 +1466,15 @@ async function docJpeg(s){
     const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(img,0,0);
     let q=.7,u=c.toDataURL('image/jpeg',q);while(u.length>300000&&q>.3){q-=.1;u=c.toDataURL('image/jpeg',q)}
     return u.length>600000?'':u}finally{host.remove()}}
-async function chAuto(kind,doc){try{if(st.ro)return;const isO=kind==='o',no=docNo(isO?'PS':'PJ',doc),nm=(doc.custName||'').trim();
+async function chBuild(kind,doc){const isO=kind==='o',no=docNo(isO?'PS':'PJ',doc),nm=(doc.custName||'').trim();
   const tx=(isO?'\ud83d\udcc4 Pesanan baru':'\ud83e\uddfe Transaksi kasir baru')+' \u00b7 '+no+'\n'+waCap(doc,'sp').replace(/\*/g,'');
   let im='';try{im=await docJpeg(doc)}catch(e){}
-  const cid=uid();await put('chat',cid,Object.assign({room:'all',from:st.branch,fromName:branchName(st.branch),who:chWho(),text:tx,tags:[{k:isO?'o':'s',id:doc.id,l:no+(nm?' \u00b7 '+nm:'')}],adm:!!st.owner,t:Date.now(),auto:true},im?{img:im}:{}));{const mm=S.chat.find(x=>x.id===cid);if(mm)mm._p=false}
+  return {tx,im,tag:{k:isO?'o':'s',id:doc.id,l:no+(nm?' \u00b7 '+nm:'')}}}
+async function chAuto(kind,doc){try{if(st.ro)return;const b=await chBuild(kind,doc);
+  const cid=uid();await put('chat',cid,Object.assign({room:'all',from:st.branch,fromName:branchName(st.branch),who:chWho(),text:b.tx,tags:[b.tag],adm:!!st.owner,t:Date.now(),auto:true},b.im?{img:b.im}:{}));{const mm=S.chat.find(x=>x.id===cid);if(mm)mm._p=false}
   if(st.tab==='chat')renderChat()}catch(e){}}
+async function chRefresh(kind,doc){try{if(st.ro)return;const m=S.chat.find(x=>x.auto&&x.kind!=='read'&&(x.tags||[]).some(g=>g.id===doc.id));if(!m)return;const b=await chBuild(kind,doc),br=bOf(doc);
+  await patch('chat',m.id,{text:b.tx,tags:[b.tag],img:b.im||'',from:br,fromName:branchName(br)});if(st.tab==='chat')renderChat()}catch(e){}}
 const chTm=t=>new Date(t).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}),chDt=t=>new Date(t).toLocaleDateString('id-ID',{weekday:'short',day:'numeric',month:'short'});
 function renderChat(){
   const el=$('#chat-body');if(!el)return;
@@ -3344,7 +3349,7 @@ async function saveOrderEdit(){
       else await cashEntry(Date.now(),'in',y.nd,'DP Pesanan',note,o.id,undefined,ac)}
     if(f.brChg){for(const c of S.cash.filter(c=>c.ref===o.id))await patch('cash',c.id,{branch:f.brChg})}
     await patch('orders',o.id,upd)},'Perubahan pesanan gagal disimpan.');
-  if(ok){st.oform={open:false,lines:[],last:''};oEditUi(false);toast('Pesanan diperbarui');render();showDocs(Object.assign({},o,upd))}
+  if(ok){st.oform={open:false,lines:[],last:''};oEditUi(false);toast('Pesanan diperbarui');render();{const od=Object.assign({},o,upd);chRefresh('o',od);showDocs(od)}}
 }
 async function saveOrder(){
   if(st.oform.edit)return saveOrderEdit();
@@ -4194,7 +4199,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='fb-
     await b.commit();toast('Impor selesai: '+n.toLocaleString('id-ID')+' data.')}catch(x){toast('Impor gagal: '+((x&&x.code)||'error'))}});
 
 /* ---------- Pembaruan aplikasi (OTA lewat Firebase / manual) ---------- */
-const APP_VERSION='1.0.107';
+const APP_VERSION='1.0.108';
 const verCmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0?1:-1}return 0};
 const verOf=t=>{const m=/const APP_VERSION='(\d+(?:\.\d+){0,3})'/.exec(t||'');return m?m[1]:''};
 const b64enc=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s)};
