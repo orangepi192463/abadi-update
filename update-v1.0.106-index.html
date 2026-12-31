@@ -30,7 +30,7 @@
 .ch-sep{align-self:center;font-size:11px;color:var(--muted);margin:6px 0}
 .ch-m{max-width:min(80%,520px);align-self:flex-start;background:var(--surface);border-radius:14px 14px 14px 4px;padding:8px 11px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .ch-m.me{align-self:flex-end;background:var(--accent-soft);border-radius:14px 14px 4px 14px}
-.ch-h{font-size:11px;font-weight:700;color:var(--muted);margin-bottom:2px}.ch-h span{font-weight:400;margin-left:6px}.ch-t{white-space:pre-wrap;overflow-wrap:anywhere}
+.ch-h{font-size:11px;font-weight:700;color:var(--muted);margin-bottom:2px}.ch-h span{font-weight:400;margin-left:6px}.ch-t{white-space:pre-wrap;overflow-wrap:anywhere}.ch-img{width:100%;display:block;border-radius:8px;margin:2px 0 6px;background:#fff;cursor:zoom-in;border:1px solid var(--line)}
 .ch-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.ch-tag{border:1px solid var(--line);background:var(--surface);color:var(--accent);border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:600}
 .ch-tk{display:inline-flex;vertical-align:middle;margin-left:4px;font-style:normal}.ch-adm{background:#1d4ed8;color:#fff;border-radius:6px;padding:1px 6px;font-size:10px;letter-spacing:.5px}.ch-in{display:flex;gap:8px;margin-top:10px}#ch-in,#ct-q{text-align:left!important;font-family:var(--f-body)!important}#ch-in{resize:none;overflow-y:auto;max-height:150px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere}.ch-in{align-items:flex-end}.ch-in .field{flex:1;min-width:0}
 </style><script src="vendor/firebase-app-compat.js"></script><script src="vendor/firebase-auth-compat.js"></script><script src="vendor/firebase-firestore-compat.js"></script><script src="firebase-config.js"></script></head><body>
@@ -876,7 +876,7 @@ function inPeriod(t){
 
 /* ---------- navigasi ---------- */
 const EMP_TABS=['home','kasir','barang','uang','akun','chat','sjc','ongkir','kalk'],RO_TABS=['home','kalk'];
-const RO_OK=['fbmenu','fblogout','chsale','nvmv','nvreset','wacap','wacopy','waopen','setskin','rmore','chlog','chcopy','sjc','bkstok','bksave','oimg','rstruk','hmimg','setmode','agimg','agview','agback','agtab','postruk','posave','poedit','poreset','tab','navmore','hm','hmnow','kt','kp','kspin','kreset','kview','brset','brmv','osort','osortset','brreset','hd','theme','settheme','closemodal','role','setrole','pinok'];
+const RO_OK=['fbmenu','fblogout','chimg','chsale','nvmv','nvreset','wacap','wacopy','waopen','setskin','rmore','chlog','chcopy','sjc','bkstok','bksave','oimg','rstruk','hmimg','setmode','agimg','agview','agback','agtab','postruk','posave','poedit','poreset','tab','navmore','hm','hmnow','kt','kp','kspin','kreset','kview','brset','brmv','osort','osortset','brreset','hd','theme','settheme','closemodal','role','setrole','pinok'];
 const ROLES=[['pemilik','Pemilik','Akses semua menu, termasuk hapus dan pengaturan.'],['owner','Owner','Hanya membaca menu Home (rekap). Tidak bisa mengubah data.'],['karyawan','Karyawan','Input Kasir dan Pesanan, stok masuk/keluar, serta kas kecil dan kas penjualan. Tidak bisa menghapus.']];
 const roleName=()=>(ROLES.find(r=>r[0]===st.role)||ROLES[2])[1];
 function setRole(r,save){if(!ROLES.some(x=>x[0]===r))r='karyawan';st.role=r;st.owner=r==='pemilik';st.ro=r==='owner';st.conf=null;st.kdelmode=false;st.saldoEdit=false;if(save){try{localStorage.setItem('tokoku-role',r)}catch(e){}}}
@@ -960,6 +960,7 @@ const empBranch=()=>{if(st.role!=='karyawan')return '';const g=myGudang();return
 function getProfile(){let v={};try{v=JSON.parse(localStorage.getItem(st.owner?'tokoku-profile-pemilik':'tokoku-profile')||'{}')||{}}catch(e){v={}}return v}
 const CHANGELOG=[
  {v:'1.0.100',d:'29 Des 2026',n:['Aplikasi Windows: tampilan bisa diperbesar/diperkecil seperti browser. Ctrl + (zoom in), Ctrl - (zoom out), Ctrl 0 (kembali normal), atau Ctrl + roda mouse. Ukuran zoom diingat.'],f:[]},
+ {v:'1.0.106',d:'31 Des 2026',n:['Kiriman otomatis ke chat Semua Cabang sekarang menyertakan foto SP (ketuk fotonya untuk memperbesar)'],f:[]},
  {v:'1.0.105',d:'31 Des 2026',n:['Setiap transaksi Kasir atau Pesanan baru yang tersimpan otomatis terkirim ke chat "Semua Cabang" (nama pembeli, barang, total, DP, sisa tagihan, cara ambil/kirim) lengkap dengan tag yang bisa diketuk untuk membuka SP/SJ'],f:[]},
  {v:'1.0.104',d:'31 Des 2026',n:['Menu samping/bawah bisa diatur urutannya: tekan lama 3 detik pada salah satu menu, lalu naikkan (▲) atau turunkan (▼). Urutan tersimpan di perangkat masing-masing, ada tombol "Kembalikan urutan awal"'],f:[]},
  {v:'1.0.103',d:'30 Des 2026',n:[],f:['Surat Jalan: stempel LUNAS digeser ke kiri supaya tidak menutupi angka Jml Satuan']},
@@ -1453,9 +1454,19 @@ const CHK1='<svg width="16" height="11" viewBox="0 0 16 11" fill="none" stroke="
 function chTick(m,rcv){if(m._p)return'<i class="ch-tk" style="color:#94a3b8" title="Mengirim...">'+CHK1+'</i>';const rd=rcv.some(r=>r.room===m.room&&r.branch!==st.branch&&(r.upto||0)>=m.t);return rd?'<i class="ch-tk" style="color:#16a34a" title="Sudah dibaca">'+CHK2+'</i>':'<i class="ch-tk" style="color:#16a34a" title="Terkirim">'+CHK1+'</i>'}
 function chFit(t){if(!t)return;t.style.height='auto';t.style.height=Math.min(t.scrollHeight+2,150)+'px'}
 function chWho(){return st.owner?((getProfile().name||'').trim()||'Harpa'):((getProfile().name||'').trim()||roleName())}
+async function docJpeg(s){
+  let html=docFn('sp',s);html=html.replace(/\scontenteditable="[^"]*"/g,'').replace(/<div class="ph"[^>]*><\/div>/g,'');
+  const host=document.createElement('div');host.style.cssText='position:fixed;left:-10000px;top:0;width:720px';host.innerHTML=html;document.body.appendChild(host);
+  try{const node=host.firstElementChild,w=720,h=node.offsetHeight,xml=new XMLSerializer().serializeToString(node);
+    const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'"><foreignObject width="'+w+'" height="'+h+'">'+xml+'</foreignObject></svg>';
+    const img=new Image();await new Promise((ok,no)=>{img.onload=ok;img.onerror=no;img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)});
+    const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(img,0,0);
+    let q=.7,u=c.toDataURL('image/jpeg',q);while(u.length>300000&&q>.3){q-=.1;u=c.toDataURL('image/jpeg',q)}
+    return u.length>600000?'':u}finally{host.remove()}}
 async function chAuto(kind,doc){try{if(st.ro)return;const isO=kind==='o',no=docNo(isO?'PS':'PJ',doc),nm=(doc.custName||'').trim();
   const tx=(isO?'\ud83d\udcc4 Pesanan baru':'\ud83e\uddfe Transaksi kasir baru')+' \u00b7 '+no+'\n'+waCap(doc,'sp').replace(/\*/g,'');
-  const cid=uid();await put('chat',cid,{room:'all',from:st.branch,fromName:branchName(st.branch),who:chWho(),text:tx,tags:[{k:isO?'o':'s',id:doc.id,l:no+(nm?' \u00b7 '+nm:'')}],adm:!!st.owner,t:Date.now(),auto:true});{const mm=S.chat.find(x=>x.id===cid);if(mm)mm._p=false}
+  let im='';try{im=await docJpeg(doc)}catch(e){}
+  const cid=uid();await put('chat',cid,Object.assign({room:'all',from:st.branch,fromName:branchName(st.branch),who:chWho(),text:tx,tags:[{k:isO?'o':'s',id:doc.id,l:no+(nm?' \u00b7 '+nm:'')}],adm:!!st.owner,t:Date.now(),auto:true},im?{img:im}:{}));{const mm=S.chat.find(x=>x.id===cid);if(mm)mm._p=false}
   if(st.tab==='chat')renderChat()}catch(e){}}
 const chTm=t=>new Date(t).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}),chDt=t=>new Date(t).toLocaleDateString('id-ID',{weekday:'short',day:'numeric',month:'short'});
 function renderChat(){
@@ -1468,7 +1479,7 @@ function renderChat(){
   h+='<div class="ch-rooms">'+rooms.map(x=>'<button class="btn sm'+(x.id===room?' main':'')+'" data-act="croom" data-v="'+esc(x.id)+'">'+esc(x.name)+(un[x.id]&&x.id!==room?' <span class="ch-dot">'+un[x.id]+'</span>':'')+'</button>').join('')+'</div>';
   let lastD='';const rcv=S.chat.filter(x=>x.kind==='read');
   h+='<div class="ch-msgs" id="ch-msgs">'+(msgs.length?msgs.map(m=>{const d=chDt(m.t),sep=d!==lastD?'<div class="ch-sep">'+esc(d)+'</div>':'';lastD=d;const mine=m.from===me;
-    return sep+'<div class="ch-m'+(mine?' me':'')+'"><div class="ch-h">'+(m.adm?'<b class="ch-adm">ADMIN</b> '+esc('- '+(m.who||'Harpa')):esc((m.fromName||branchName(m.from))+' \u00b7 '+(m.who||'')))+' <span>'+chTm(m.t)+(mine?chTick(m,rcv):'')+'</span></div>'+(m.text?'<div class="ch-t">'+esc(m.text)+'</div>':'')
+    return sep+'<div class="ch-m'+(mine?' me':'')+'"><div class="ch-h">'+(m.adm?'<b class="ch-adm">ADMIN</b> '+esc('- '+(m.who||'Harpa')):esc((m.fromName||branchName(m.from))+' \u00b7 '+(m.who||'')))+' <span>'+chTm(m.t)+(mine?chTick(m,rcv):'')+'</span></div>'+(m.img&&/^data:image\/jpeg;base64,/.test(m.img)?'<img class="ch-img" src="'+m.img+'" alt="Foto SP" data-act="chimg" data-id="'+esc(m.id)+'">':'')+(m.text?'<div class="ch-t">'+esc(m.text)+'</div>':'')
      +((m.tags||[]).length?'<div class="ch-tags">'+m.tags.map(g=>g.k==='o'?'<button class="ch-tag" data-act="oreceipt" data-id="'+esc(g.id)+'">\ud83d\udcc4 '+esc(g.l)+'</button>':g.k==='s'?'<button class="ch-tag" data-act="chsale" data-id="'+esc(g.id)+'">\ud83e\uddfe '+esc(g.l)+'</button>':'<button class="ch-tag" data-act="citem" data-id="'+esc(g.id)+'">\ud83d\udce6 '+esc(g.l)+'</button>').join('')+'</div>':'')+'</div>'}).join(''):'<p class="muted" style="text-align:center;margin-top:30px">Belum ada pesan. Mulai obrolan di bawah.</p>')+'</div>';
   const tg=st.chTag||[];
   h+=(tg.length?'<div class="ch-tags" style="margin-top:8px">'+tg.map((g,i)=>'<button class="ch-tag" data-act="ctagdel" data-i="'+i+'">'+(g.k==='o'?'\ud83d\udcc4 ':'\ud83d\udce6 ')+esc(g.l)+' \u2715</button>').join('')+'</div>':'')
@@ -3604,6 +3615,7 @@ document.addEventListener('click',async e=>{
       const cur=stockAt(it,e.br),d=nv-cur;if(d===0){closeModal();break}const note=($('#sae-n').value||'').trim();
       const ok=await run(async()=>{await put('moves',uid(),{t:Date.now(),type:d>0?'masuk':'keluar',itemId:it.id,name:it.name,qty:Math.abs(d),unit:it.unit||'',note:'Koreksi stok manual ('+cur+' → '+nv+')'+(note?' · '+note:''),branch:e.br});await bump(it.id,d,null,e.br)},'Gagal menyimpan stok.');
       if(ok){closeModal();toast('Stok '+it.name+' diubah menjadi '+nv)}break}
+    case 'chimg':{const m=S.chat.find(z=>z.id===id);if(m&&m.img&&/^data:image\/jpeg;base64,/.test(m.img))modal('<div class="receipt" role="dialog" aria-label="Foto SP" style="font-family:var(--f-body);width:min(780px,100%)"><img src="'+m.img+'" alt="Foto SP" style="width:100%;display:block;border:1px solid var(--line);background:#fff"><div class="acts"><button class="btn main" data-act="closemodal">Tutup</button></div></div>');break}
     case 'chsale':{const x=S.sales.find(z=>z.id===id);if(x&&x.items)showDocs(Object.assign({},x));else toast('Transaksi tidak ditemukan.');break}
     case 'rstruk':{const x=S.sales.find(z=>z.id===el.dataset.id);if(x&&x.items)showReceipt(Object.assign({},x));else toast('Struk tidak ditemukan.');break}
     case 'dsave':saveDocImage();break;
@@ -4173,7 +4185,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='fb-
     await b.commit();toast('Impor selesai: '+n.toLocaleString('id-ID')+' data.')}catch(x){toast('Impor gagal: '+((x&&x.code)||'error'))}});
 
 /* ---------- Pembaruan aplikasi (OTA lewat Firebase / manual) ---------- */
-const APP_VERSION='1.0.105';
+const APP_VERSION='1.0.106';
 const verCmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0?1:-1}return 0};
 const verOf=t=>{const m=/const APP_VERSION='(\d+(?:\.\d+){0,3})'/.exec(t||'');return m?m[1]:''};
 const b64enc=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s)};
