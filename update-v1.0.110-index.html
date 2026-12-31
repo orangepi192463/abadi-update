@@ -899,7 +899,9 @@ function openRole(){if(!st.canSwitch)return;modal('<div class="receipt" role="di
 const HM_IMG={rekap:'Rekap-Semua-Cabang',stok:'Nilai-Rupiah-Stok',chart:'Penjualan-7-Hari-Terakhir',pend:'Belum-Terkirim',recent:'Transaksi-Penjualan-Terbaru'};
 const OWNER_ACTS=['sanm','sanmsave','kkpay','kkpaysave','saed','sasave','rkedit','rksave','rkreset','cfarr','cfmv','cfsave','cfreset','ofarr','ofmv','ofsave','ofreset','pedit','psave','saldocard','mvstok','mvstoksave','abstdel','ohedit','ohsave','ohdel','kcedit','kcsave','sebuyer','sedit','ssave','bord','bmove','bmv','usort','umove','pfok','pftolak','pfdel','notaedit','notasave','tedit','tsave','iedit','idel','ireset','mdel','baddb','bsaveb','bdelb','branches','kdel','kmode','sdel','saldoedit','saldosave','retur','doretur','payopen','paysave','rtype','utab','export','mvdel','ocancel','ocancel2','odel'];
 const empGate=()=>st.role==='karyawan'&&(!db||st.pfLoaded)&&(!getProfile().name||myStatus()!=='aktif');
-const navOrd=()=>{let a=[];try{a=JSON.parse(localStorage.getItem('tokoku-navorder')||'[]')||[]}catch(e){a=[]}const ks=NAV.map(n=>n[0]);a=a.filter(k=>ks.includes(k));ks.forEach(k=>{if(!a.includes(k))a.push(k)});return a};
+const navCfg=()=>{const c=(S.config||[]).find(x=>x.id==='nav');return c&&Array.isArray(c.order)&&c.order.length?c.order:null};
+const navLocal=()=>{try{const a=JSON.parse(localStorage.getItem('tokoku-navorder')||'null');return Array.isArray(a)&&a.length?a:null}catch(e){return null}};
+const navOrd=()=>{let a=navCfg()||navLocal()||[];const ks=NAV.map(n=>n[0]);a=a.filter(k=>ks.includes(k));ks.forEach(k=>{if(!a.includes(k))a.push(k)});return a};
 const navSorted=()=>{const o=navOrd();return NAV.slice().sort((x,y)=>o.indexOf(x[0])-o.indexOf(y[0]))};
 const navList=()=>navSorted().filter(n=>n[0]==='absen'?absOK():n[0]==='akun'?(st.role==='karyawan'||st.owner):(st.owner||(st.ro?RO_TABS:(empGate()?[]:EMP_TABS)).includes(n[0])));
 function renderNav(){
@@ -919,12 +921,12 @@ function renderNav(){
 try{matchMedia('(max-width:919px)').addEventListener('change',()=>renderNav())}catch(e){}
 document.addEventListener('click',e=>{if(st.navMore&&!e.target.closest('#nav,#navmore')){st.navMore=false;renderNav()}});
 function openNavOrder(){const L=navList();
-  modal('<div class="receipt" role="dialog" aria-label="Atur urutan menu" style="font-family:var(--f-body);width:min(420px,100%)"><h3>Atur urutan menu</h3><div class="c">Naikkan atau turunkan menu sesuai kebutuhan. Urutan tersimpan di perangkat ini.</div><hr>'
+  modal('<div class="receipt" role="dialog" aria-label="Atur urutan menu" style="font-family:var(--f-body);width:min(420px,100%)"><h3>Atur urutan menu</h3><div class="c">Naikkan atau turunkan menu sesuai kebutuhan. Urutan berlaku sama di semua perangkat (artefak, Windows, Mac) dan semua cabang.</div><hr>'
    +L.map((n,i)=>'<div class="r" style="align-items:center"><span>'+(i+1)+'. '+esc(n[1])+'</span><span style="display:flex;gap:6px"><button class="btn sm" type="button" data-act="nvmv" data-k="'+n[0]+'" data-d="-1"'+(i===0?' disabled':'')+' aria-label="Naikkan '+esc(n[1])+'">▲</button><button class="btn sm" type="button" data-act="nvmv" data-k="'+n[0]+'" data-d="1"'+(i===L.length-1?' disabled':'')+' aria-label="Turunkan '+esc(n[1])+'">▼</button></span></div>').join('')
    +'<div class="acts"><button class="btn main" data-act="closemodal">Selesai</button><button class="btn" data-act="nvreset">Kembalikan urutan awal</button></div></div>')}
 (function(){let tm=0,x0=0,y0=0,sup=0;const sel='#nav button:not(.more),#navmore button';
   const clr=()=>{clearTimeout(tm);tm=0};
-  document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest(sel);if(!b||(e.pointerType==='mouse'&&e.button!==0))return;clr();x0=e.clientX;y0=e.clientY;
+  document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest(sel);if(!b||!st.owner||st.ro||(e.pointerType==='mouse'&&e.button!==0))return;clr();x0=e.clientX;y0=e.clientY;
     tm=setTimeout(()=>{tm=0;sup=Date.now();try{navigator.vibrate&&navigator.vibrate(40)}catch(x){}openNavOrder()},3000)},true);
   ['pointerup','pointercancel','pointerleave'].forEach(t=>document.addEventListener(t,clr,true));
   document.addEventListener('pointermove',e=>{if(tm&&Math.hypot(e.clientX-x0,e.clientY-y0)>12)clr()},true);
@@ -961,6 +963,7 @@ const empBranch=()=>{if(st.role!=='karyawan')return '';const g=myGudang();return
 function getProfile(){let v={};try{v=JSON.parse(localStorage.getItem(st.owner?'tokoku-profile-pemilik':'tokoku-profile')||'{}')||{}}catch(e){v={}}return v}
 const CHANGELOG=[
  {v:'1.0.100',d:'29 Des 2026',n:['Aplikasi Windows: tampilan bisa diperbesar/diperkecil seperti browser. Ctrl + (zoom in), Ctrl - (zoom out), Ctrl 0 (kembali normal), atau Ctrl + roda mouse. Ukuran zoom diingat.'],f:[]},
+ {v:'1.0.110',d:'31 Des 2026',n:['Urutan menu sekarang sama di semua perangkat (artefak, Windows, Mac) dan semua cabang. Pemilik yang mengatur lewat tekan lama 3 detik pada menu; urutan yang sudah diatur di artefak otomatis dipakai di Windows dan Mac'],f:[]},
  {v:'1.0.109',d:'31 Des 2026',n:[],f:['Chat otomatis: pesan pesanan yang cabangnya sudah berubah (diedit) sekarang diperbarui sendiri saat chat dibuka']},
  {v:'1.0.108',d:'31 Des 2026',n:['Kalau pesanan diedit (cabang, barang, harga, dll), kiriman otomatisnya di chat Semua Cabang ikut diperbarui: teks, foto SP, dan nama cabang pengirim'],f:[]},
  {v:'1.0.107',d:'31 Des 2026',n:['Edit pesanan: pemilik bisa mengganti cabang pesanan (kolom "Cabang pesanan"). Catatan DP ikut pindah ke cabang baru. Tidak bisa jika barang sudah diambil atau diminta dari kantor lain'],f:[]},
@@ -3561,8 +3564,10 @@ document.addEventListener('click',async e=>{
   if(st.conf&&a!=='idel'&&a!=='odel'&&a!=='mdel'&&a!=='mvdel'&&a!=='kdel'&&a!=='sdel'&&a!=='ohdel'){st.conf=null;if(st.tab==='barang')renderBarang();if(st.tab==='mitra')renderMitra()}
   switch(a){
     case 'navmore':st.navMore=!st.navMore;renderNav();break;
-    case 'nvmv':{const V=navList().map(n=>n[0]),k=el.dataset.k,d=+el.dataset.d,i=V.indexOf(k),j=i+d;if(i<0||j<0||j>=V.length)break;const o=navOrd(),pa=o.indexOf(V[i]),pb=o.indexOf(V[j]);o[pa]=V[j];o[pb]=V[i];try{localStorage.setItem('tokoku-navorder',JSON.stringify(o))}catch(x){}renderNav();openNavOrder();break}
-    case 'nvreset':try{localStorage.removeItem('tokoku-navorder')}catch(x){}renderNav();openNavOrder();break;
+    case 'nvmv':{if(!st.owner||st.ro)break;const V=navList().map(n=>n[0]),k=el.dataset.k,d=+el.dataset.d,i=V.indexOf(k),j=i+d;if(i<0||j<0||j>=V.length)break;const o=navOrd(),pa=o.indexOf(V[i]),pb=o.indexOf(V[j]);o[pa]=V[j];o[pb]=V[i];
+      {const c=S.config.find(x=>x.id==='nav');if(c)c.order=o;else S.config.unshift({id:'nav',order:o,t:Date.now()})}try{localStorage.removeItem('tokoku-navorder')}catch(x){}
+      renderNav();openNavOrder();await run(()=>put('config','nav',{order:o,t:Date.now()}),'Urutan menu gagal disimpan.');break}
+    case 'nvreset':{if(!st.owner||st.ro)break;S.config=S.config.filter(x=>x.id!=='nav');try{localStorage.removeItem('tokoku-navorder')}catch(x){}renderNav();openNavOrder();await run(()=>del('config','nav'),'Gagal mengembalikan urutan.');break}
     case 'tab':st.navMore=false;st.tab=el.dataset.tab;st.open=null;st.payOpen=null;try{location.hash=st.tab}catch(x){}closeCart();render();window.scrollTo(0,0);break;
     case 'add':case 'inc':addCart(id,1);break;
     case 'dec':addCart(id,-1);break;
@@ -4201,7 +4206,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='fb-
     await b.commit();toast('Impor selesai: '+n.toLocaleString('id-ID')+' data.')}catch(x){toast('Impor gagal: '+((x&&x.code)||'error'))}});
 
 /* ---------- Pembaruan aplikasi (OTA lewat Firebase / manual) ---------- */
-const APP_VERSION='1.0.109';
+const APP_VERSION='1.0.110';
 const verCmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0?1:-1}return 0};
 const verOf=t=>{const m=/const APP_VERSION='(\d+(?:\.\d+){0,3})'/.exec(t||'');return m?m[1]:''};
 const b64enc=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s)};
@@ -4321,6 +4326,7 @@ async function init(){
         S[col]=col==='chat'?snap.docs.map(d=>Object.assign({id:d.id,_p:d.metadata.hasPendingWrites},d.data())):fromSnap(snap);
         if(col==='chat'){chNotify(prevCh);st.chInit=true}
         if(col==='items')st.loaded=true;
+        if(col==='config'&&!snap.metadata.fromCache&&st.owner&&!st.ro&&!st.navMig){st.navMig=1;if(!S.config.some(x=>x.id==='nav')){const lo=navLocal();if(lo)put('config','nav',{order:lo,t:Date.now()}).then(()=>{try{localStorage.removeItem('tokoku-navorder')}catch(e){}}).catch(()=>{})}}
         if(col==='profiles')st.pfLoaded=true;
         if(!snap.metadata.fromCache){st.fresh=true;clearTimeout(timer);banner('')}
         render();
