@@ -961,6 +961,7 @@ const empBranch=()=>{if(st.role!=='karyawan')return '';const g=myGudang();return
 function getProfile(){let v={};try{v=JSON.parse(localStorage.getItem(st.owner?'tokoku-profile-pemilik':'tokoku-profile')||'{}')||{}}catch(e){v={}}return v}
 const CHANGELOG=[
  {v:'1.0.100',d:'29 Des 2026',n:['Aplikasi Windows: tampilan bisa diperbesar/diperkecil seperti browser. Ctrl + (zoom in), Ctrl - (zoom out), Ctrl 0 (kembali normal), atau Ctrl + roda mouse. Ukuran zoom diingat.'],f:[]},
+ {v:'1.0.109',d:'31 Des 2026',n:[],f:['Chat otomatis: pesan pesanan yang cabangnya sudah berubah (diedit) sekarang diperbarui sendiri saat chat dibuka']},
  {v:'1.0.108',d:'31 Des 2026',n:['Kalau pesanan diedit (cabang, barang, harga, dll), kiriman otomatisnya di chat Semua Cabang ikut diperbarui: teks, foto SP, dan nama cabang pengirim'],f:[]},
  {v:'1.0.107',d:'31 Des 2026',n:['Edit pesanan: pemilik bisa mengganti cabang pesanan (kolom "Cabang pesanan"). Catatan DP ikut pindah ke cabang baru. Tidak bisa jika barang sudah diambil atau diminta dari kantor lain'],f:[]},
  {v:'1.0.106',d:'31 Des 2026',n:['Kiriman otomatis ke chat Semua Cabang sekarang menyertakan foto SP (ketuk fotonya untuk memperbesar)'],f:[]},
@@ -1481,6 +1482,7 @@ function renderChat(){
   const rooms=chRooms();if(!st.chRoom||!rooms.some(x=>x.id===st.chRoom))st.chRoom='all';
   const room=st.chRoom,rd=chRead(),un=chUnreadBy(rd),me=st.branch;
   const msgs=S.chat.filter(m=>m.kind!=='read'&&m.room===room).sort((a,b)=>a.t-b.t).slice(-200);
+  if(!st.ro){st.chFix=st.chFix||{};msgs.forEach(m=>{if(!m.auto||m._p||st.chFix[m.id])return;const g=(m.tags||[])[0];if(!g||g.k!=='o')return;const o=S.orders.find(x=>x.id===g.id);if(o&&bOf(o)!==m.from){st.chFix[m.id]=1;chRefresh('o',o)}})}
   const act=document.activeElement,hadF=act&&act.id==='ch-in';const draft=st.chDraft||'';
   let h='<h2 style="margin:0 0 4px">Chat antar cabang</h2><p class="muted" style="font-size:13px;margin:0 0 10px">Anda masuk sebagai <b>'+esc(branchName(me))+'</b>. Pilih ruang obrolan di bawah.</p>';
   h+='<div class="ch-rooms">'+rooms.map(x=>'<button class="btn sm'+(x.id===room?' main':'')+'" data-act="croom" data-v="'+esc(x.id)+'">'+esc(x.name)+(un[x.id]&&x.id!==room?' <span class="ch-dot">'+un[x.id]+'</span>':'')+'</button>').join('')+'</div>';
@@ -4199,7 +4201,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='fb-
     await b.commit();toast('Impor selesai: '+n.toLocaleString('id-ID')+' data.')}catch(x){toast('Impor gagal: '+((x&&x.code)||'error'))}});
 
 /* ---------- Pembaruan aplikasi (OTA lewat Firebase / manual) ---------- */
-const APP_VERSION='1.0.108';
+const APP_VERSION='1.0.109';
 const verCmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0?1:-1}return 0};
 const verOf=t=>{const m=/const APP_VERSION='(\d+(?:\.\d+){0,3})'/.exec(t||'');return m?m[1]:''};
 const b64enc=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s)};
