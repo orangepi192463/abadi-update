@@ -564,6 +564,7 @@ select.field{font-family:var(--f-body);text-align:left;width:190px;max-width:55%
           </div>
           <div id="o-lines" style="margin-top:12px"></div>
           <div class="form" id="of-g3" style="margin-top:12px">
+            <label id="o-br-l" hidden>Cabang pesanan<select id="o-br"></select></label>
             <label>Status pembeli<select id="o-buyer"><option>Agen</option><option>Konsumen</option></select></label>
             <label>Pengambilan<select id="o-ship"><option value="amsen">Amsen (ambil sendiri)</option><option value="kirim">Kirim</option></select></label>
             <label class="okirim">Kendaraan<select id="o-veh"><option>Carry</option><option>Engkel</option><option>Truck</option></select></label>
@@ -960,6 +961,7 @@ const empBranch=()=>{if(st.role!=='karyawan')return '';const g=myGudang();return
 function getProfile(){let v={};try{v=JSON.parse(localStorage.getItem(st.owner?'tokoku-profile-pemilik':'tokoku-profile')||'{}')||{}}catch(e){v={}}return v}
 const CHANGELOG=[
  {v:'1.0.100',d:'29 Des 2026',n:['Aplikasi Windows: tampilan bisa diperbesar/diperkecil seperti browser. Ctrl + (zoom in), Ctrl - (zoom out), Ctrl 0 (kembali normal), atau Ctrl + roda mouse. Ukuran zoom diingat.'],f:[]},
+ {v:'1.0.107',d:'31 Des 2026',n:['Edit pesanan: pemilik bisa mengganti cabang pesanan (kolom "Cabang pesanan"). Catatan DP ikut pindah ke cabang baru. Tidak bisa jika barang sudah diambil atau diminta dari kantor lain'],f:[]},
  {v:'1.0.106',d:'31 Des 2026',n:['Kiriman otomatis ke chat Semua Cabang sekarang menyertakan foto SP (ketuk fotonya untuk memperbesar)'],f:[]},
  {v:'1.0.105',d:'31 Des 2026',n:['Setiap transaksi Kasir atau Pesanan baru yang tersimpan otomatis terkirim ke chat "Semua Cabang" (nama pembeli, barang, total, DP, sisa tagihan, cara ambil/kirim) lengkap dengan tag yang bisa diketuk untuk membuka SP/SJ'],f:[]},
  {v:'1.0.104',d:'31 Des 2026',n:['Menu samping/bawah bisa diatur urutannya: tekan lama 3 detik pada salah satu menu, lalu naikkan (▲) atau turunkan (▼). Urutan tersimpan di perangkat masing-masing, ada tombol "Kembalikan urutan awal"'],f:[]},
@@ -3241,6 +3243,7 @@ function setOPrice(){
 function oEditUi(on){
   $('#o-ttl').textContent=on?'Edit Pesanan':'Pesanan Baru';$('#o-savebtn').textContent=on?'Simpan Perubahan':'Simpan Pesanan';
   ['#o-dp','#o-dpm','#o-dpb'].forEach(x=>{$(x).disabled=false});
+  {const l=$('#o-br-l');if(l)l.hidden=!(on&&st.owner)}
 }
 function renderOrderForm(){
   $('#o-form').hidden=!st.oform.open;if(!st.oform.open)return;
@@ -3315,6 +3318,10 @@ async function saveOrderEdit(){
     if(nd+(o.lunasPaid||0)>s.total){toast('DP + pelunasan ('+fmt(nd+(o.lunasPaid||0))+') melebihi total pesanan ('+fmt(s.total)+').');return}
     upd.dp=nd;upd.dpMethod=nd?dpm:'';upd.dpBank=bk;
     f.dpSync=(nd!==(o.dp||0)||upd.dpMethod!==(o.dpMethod||'')||bk!==(o.dpBank||''))?{nd,dpm,bk,mChg:(upd.dpMethod!==(o.dpMethod||'')||bk!==(o.dpBank||''))}:null}
+  {const nb=st.owner?(($('#o-br')||{}).value||''):'';
+    if(nb&&nb!==bOf(o)){
+      if(f.lock||(o.pick&&o.pick.length)){toast('Cabang tidak bisa diganti: barang pesanan ini sudah diambil atau diminta dari kantor lain.');return}
+      upd.branch=nb;f.brChg=nb}else f.brChg=null}
   if(f.lock){upd.org=o.org}
   else if(upd.org==='Kantor'){const rb=($('#o-reqbr')||{}).value;if(!rb){toast('Pilih kantor tujuan request barang.');return}
     if(!(o.org==='Kantor'&&o.reqBr===rb&&o.reqStatus==='menunggu'))Object.assign(upd,reqFields(rb))}
@@ -3335,6 +3342,7 @@ async function saveOrderEdit(){
       if(y.nd<=0){for(const c of es)await del('cash',c.id)}
       else if(es.length){for(const c of es.slice(1))await del('cash',c.id);const pt={amount:y.nd,note};if(y.mChg){pt.acct=ac;pt.branch=bOf(o)}await patch('cash',es[0].id,pt)}
       else await cashEntry(Date.now(),'in',y.nd,'DP Pesanan',note,o.id,undefined,ac)}
+    if(f.brChg){for(const c of S.cash.filter(c=>c.ref===o.id))await patch('cash',c.id,{branch:f.brChg})}
     await patch('orders',o.id,upd)},'Perubahan pesanan gagal disimpan.');
   if(ok){st.oform={open:false,lines:[],last:''};oEditUi(false);toast('Pesanan diperbarui');render();showDocs(Object.assign({},o,upd))}
 }
@@ -4003,6 +4011,7 @@ document.addEventListener('click',async e=>{
       st.oform={open:true,lines:o.items.map(i=>({id:i.id,name:i.name,qty:i.qty,price:i.price})),last:'',edit:o.id,lock:lk};
       $('#o-q').value='';$('#o-qty').value=1;oEditUi(true);renderOrderForm();
       $('#o-cust').value=o.custId||'';$('#o-name').value=o.custName||'';$('#o-phone').value=o.phone||'';$('#o-due').value=o.dueDate||'';
+      {const sb=$('#o-br');if(sb){sb.innerHTML=branchList().filter(b=>!b.noHome).map(b=>'<option value="'+esc(b.id)+'">'+esc(b.name)+'</option>').join('');sb.value=bOf(o)}}
       $('#o-buyer').value=o.buyer||'Agen';$('#o-ship').value=o.ship==='Kirim'?'kirim':'amsen';$('#o-veh').value=o.vehicle||'Carry';$('#o-addr').value=o.addr||'';
       $('#o-ongkir').value=o.ongkir||'';$('#o-mb').value=o.mb||'';$('#o-org').value=o.org||'';$('#o-lok').value=o.lok||'';$('#o-disc').value=o.discount||'';
       $('#o-dp').value=o.dp||'';$('#o-dpm').value=o.dpMethod||'Tunai';if(o.dpBank)$('#o-dpb').value=o.dpBank;$('#o-dpb-l').hidden=$('#o-dpm').value!=='Transfer';$('#o-note').value=o.note||'';
@@ -4185,7 +4194,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='fb-
     await b.commit();toast('Impor selesai: '+n.toLocaleString('id-ID')+' data.')}catch(x){toast('Impor gagal: '+((x&&x.code)||'error'))}});
 
 /* ---------- Pembaruan aplikasi (OTA lewat Firebase / manual) ---------- */
-const APP_VERSION='1.0.106';
+const APP_VERSION='1.0.107';
 const verCmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0?1:-1}return 0};
 const verOf=t=>{const m=/const APP_VERSION='(\d+(?:\.\d+){0,3})'/.exec(t||'');return m?m[1]:''};
 const b64enc=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s)};
