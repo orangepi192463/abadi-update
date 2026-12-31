@@ -126,6 +126,7 @@ button{cursor:pointer}
   padding:0 max(4px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(4px,env(safe-area-inset-left,0px))}
 .nav button{height:var(--navh);border:0;background:none;font-size:12px;font-weight:600;color:var(--muted);padding:0 2px;border-top:3px solid transparent}
 .nav button[aria-current="page"]{color:var(--accent);border-top-color:var(--accent)}
+.nav button,.navmore button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .nav button,.navmore button{transition:transform .16s ease,background-color .16s ease,color .16s ease,box-shadow .16s ease}
 .nav button:not([aria-current="page"]):hover{color:var(--accent);background:var(--accent-soft);transform:translateY(-3px);box-shadow:0 8px 16px -8px rgba(0,0,0,.45);border-radius:10px 10px 0 0}
 .nav button[aria-current="page"]:hover{transform:translateY(-3px)}
@@ -875,7 +876,7 @@ function inPeriod(t){
 
 /* ---------- navigasi ---------- */
 const EMP_TABS=['home','kasir','barang','uang','akun','chat','sjc','ongkir','kalk'],RO_TABS=['home','kalk'];
-const RO_OK=['fbmenu','fblogout','wacap','wacopy','waopen','setskin','rmore','chlog','chcopy','sjc','bkstok','bksave','oimg','rstruk','hmimg','setmode','agimg','agview','agback','agtab','postruk','posave','poedit','poreset','tab','navmore','hm','hmnow','kt','kp','kspin','kreset','kview','brset','brmv','osort','osortset','brreset','hd','theme','settheme','closemodal','role','setrole','pinok'];
+const RO_OK=['fbmenu','fblogout','nvmv','nvreset','wacap','wacopy','waopen','setskin','rmore','chlog','chcopy','sjc','bkstok','bksave','oimg','rstruk','hmimg','setmode','agimg','agview','agback','agtab','postruk','posave','poedit','poreset','tab','navmore','hm','hmnow','kt','kp','kspin','kreset','kview','brset','brmv','osort','osortset','brreset','hd','theme','settheme','closemodal','role','setrole','pinok'];
 const ROLES=[['pemilik','Pemilik','Akses semua menu, termasuk hapus dan pengaturan.'],['owner','Owner','Hanya membaca menu Home (rekap). Tidak bisa mengubah data.'],['karyawan','Karyawan','Input Kasir dan Pesanan, stok masuk/keluar, serta kas kecil dan kas penjualan. Tidak bisa menghapus.']];
 const roleName=()=>(ROLES.find(r=>r[0]===st.role)||ROLES[2])[1];
 function setRole(r,save){if(!ROLES.some(x=>x[0]===r))r='karyawan';st.role=r;st.owner=r==='pemilik';st.ro=r==='owner';st.conf=null;st.kdelmode=false;st.saldoEdit=false;if(save){try{localStorage.setItem('tokoku-role',r)}catch(e){}}}
@@ -897,7 +898,9 @@ function openRole(){if(!st.canSwitch)return;modal('<div class="receipt" role="di
 const HM_IMG={rekap:'Rekap-Semua-Cabang',stok:'Nilai-Rupiah-Stok',chart:'Penjualan-7-Hari-Terakhir',pend:'Belum-Terkirim',recent:'Transaksi-Penjualan-Terbaru'};
 const OWNER_ACTS=['sanm','sanmsave','kkpay','kkpaysave','saed','sasave','rkedit','rksave','rkreset','cfarr','cfmv','cfsave','cfreset','ofarr','ofmv','ofsave','ofreset','pedit','psave','saldocard','mvstok','mvstoksave','abstdel','ohedit','ohsave','ohdel','kcedit','kcsave','sebuyer','sedit','ssave','bord','bmove','bmv','usort','umove','pfok','pftolak','pfdel','notaedit','notasave','tedit','tsave','iedit','idel','ireset','mdel','baddb','bsaveb','bdelb','branches','kdel','kmode','sdel','saldoedit','saldosave','retur','doretur','payopen','paysave','rtype','utab','export','mvdel','ocancel','ocancel2','odel'];
 const empGate=()=>st.role==='karyawan'&&(!db||st.pfLoaded)&&(!getProfile().name||myStatus()!=='aktif');
-const navList=()=>NAV.filter(n=>n[0]==='absen'?absOK():n[0]==='akun'?(st.role==='karyawan'||st.owner):(st.owner||(st.ro?RO_TABS:(empGate()?[]:EMP_TABS)).includes(n[0])));
+const navOrd=()=>{let a=[];try{a=JSON.parse(localStorage.getItem('tokoku-navorder')||'[]')||[]}catch(e){a=[]}const ks=NAV.map(n=>n[0]);a=a.filter(k=>ks.includes(k));ks.forEach(k=>{if(!a.includes(k))a.push(k)});return a};
+const navSorted=()=>{const o=navOrd();return NAV.slice().sort((x,y)=>o.indexOf(x[0])-o.indexOf(y[0]))};
+const navList=()=>navSorted().filter(n=>n[0]==='absen'?absOK():n[0]==='akun'?(st.role==='karyawan'||st.owner):(st.owner||(st.ro?RO_TABS:(empGate()?[]:EMP_TABS)).includes(n[0])));
 function renderNav(){
   const chU=()=>{try{return chUnread()}catch(e){return 0}};
   const L=navList(),mob=!!(window.matchMedia&&matchMedia('(max-width:919px)').matches),badge=n=>n[0]==='chat'&&chU()?'<span class="tag low" style="padding:0 6px;margin-left:4px;background:#e5342b;color:#fff">'+chU()+'</span>':n[0]==='barang'&&!st.ro&&xferIn().length?'<span class="tag low" style="padding:0 6px;margin-left:4px">'+xferIn().length+'</span>':n[0]==='akun'&&st.owner&&S.profiles.some(x=>pfStatus(x)==='menunggu')?'<span class="tag low" style="padding:0 6px;margin-left:4px">'+S.profiles.filter(x=>pfStatus(x)==='menunggu').length+'</span>':'';
@@ -914,6 +917,18 @@ function renderNav(){
 }
 try{matchMedia('(max-width:919px)').addEventListener('change',()=>renderNav())}catch(e){}
 document.addEventListener('click',e=>{if(st.navMore&&!e.target.closest('#nav,#navmore')){st.navMore=false;renderNav()}});
+function openNavOrder(){const L=navList();
+  modal('<div class="receipt" role="dialog" aria-label="Atur urutan menu" style="font-family:var(--f-body);width:min(420px,100%)"><h3>Atur urutan menu</h3><div class="c">Naikkan atau turunkan menu sesuai kebutuhan. Urutan tersimpan di perangkat ini.</div><hr>'
+   +L.map((n,i)=>'<div class="r" style="align-items:center"><span>'+(i+1)+'. '+esc(n[1])+'</span><span style="display:flex;gap:6px"><button class="btn sm" type="button" data-act="nvmv" data-k="'+n[0]+'" data-d="-1"'+(i===0?' disabled':'')+' aria-label="Naikkan '+esc(n[1])+'">▲</button><button class="btn sm" type="button" data-act="nvmv" data-k="'+n[0]+'" data-d="1"'+(i===L.length-1?' disabled':'')+' aria-label="Turunkan '+esc(n[1])+'">▼</button></span></div>').join('')
+   +'<div class="acts"><button class="btn main" data-act="closemodal">Selesai</button><button class="btn" data-act="nvreset">Kembalikan urutan awal</button></div></div>')}
+(function(){let tm=0,x0=0,y0=0,sup=0;const sel='#nav button:not(.more),#navmore button';
+  const clr=()=>{clearTimeout(tm);tm=0};
+  document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest(sel);if(!b||(e.pointerType==='mouse'&&e.button!==0))return;clr();x0=e.clientX;y0=e.clientY;
+    tm=setTimeout(()=>{tm=0;sup=Date.now();try{navigator.vibrate&&navigator.vibrate(40)}catch(x){}openNavOrder()},3000)},true);
+  ['pointerup','pointercancel','pointerleave'].forEach(t=>document.addEventListener(t,clr,true));
+  document.addEventListener('pointermove',e=>{if(tm&&Math.hypot(e.clientX-x0,e.clientY-y0)>12)clr()},true);
+  document.addEventListener('click',e=>{if(Date.now()-sup<1200&&e.target.closest&&e.target.closest('#nav,#navmore')){e.stopImmediatePropagation();e.preventDefault()}},true);
+  document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('#nav,#navmore')&&(tm||Date.now()-sup<1500))e.preventDefault()},true)})();
 let raf=0;
 /* kolom pilihan (select) otomatis melebar sesuai tulisan terpilih agar tidak terpotong */
 let fitRaf=0,fitCv=null;
@@ -945,6 +960,7 @@ const empBranch=()=>{if(st.role!=='karyawan')return '';const g=myGudang();return
 function getProfile(){let v={};try{v=JSON.parse(localStorage.getItem(st.owner?'tokoku-profile-pemilik':'tokoku-profile')||'{}')||{}}catch(e){v={}}return v}
 const CHANGELOG=[
  {v:'1.0.100',d:'29 Des 2026',n:['Aplikasi Windows: tampilan bisa diperbesar/diperkecil seperti browser. Ctrl + (zoom in), Ctrl - (zoom out), Ctrl 0 (kembali normal), atau Ctrl + roda mouse. Ukuran zoom diingat.'],f:[]},
+ {v:'1.0.104',d:'31 Des 2026',n:['Menu samping/bawah bisa diatur urutannya: tekan lama 3 detik pada salah satu menu, lalu naikkan (▲) atau turunkan (▼). Urutan tersimpan di perangkat masing-masing, ada tombol "Kembalikan urutan awal"'],f:[]},
  {v:'1.0.103',d:'30 Des 2026',n:[],f:['Surat Jalan: stempel LUNAS digeser ke kiri supaya tidak menutupi angka Jml Satuan']},
  {v:'1.0.102',d:'30 Des 2026',n:['Kredit konsumen: di jendela Pembayaran kredit, kalau metode Transfer dipilih muncul pilihan bank tujuan (BCA, BRI, Mandiri, BNI, Bank Jatim, BSI), dan uangnya masuk ke saldo bank itu'],f:[]},
  {v:'1.0.101',d:'29 Des 2026',n:['Kredit agen: di jendela Bayar/Edit ada tombol "Edit item & harga" (khusus pemilik) untuk mengubah jumlah dan harga pesanan yang sudah terkirim. Stok dan sisa kredit ikut menyesuaikan.'],f:[]},
@@ -3514,6 +3530,8 @@ document.addEventListener('click',async e=>{
   if(st.conf&&a!=='idel'&&a!=='odel'&&a!=='mdel'&&a!=='mvdel'&&a!=='kdel'&&a!=='sdel'&&a!=='ohdel'){st.conf=null;if(st.tab==='barang')renderBarang();if(st.tab==='mitra')renderMitra()}
   switch(a){
     case 'navmore':st.navMore=!st.navMore;renderNav();break;
+    case 'nvmv':{const V=navList().map(n=>n[0]),k=el.dataset.k,d=+el.dataset.d,i=V.indexOf(k),j=i+d;if(i<0||j<0||j>=V.length)break;const o=navOrd(),pa=o.indexOf(V[i]),pb=o.indexOf(V[j]);o[pa]=V[j];o[pb]=V[i];try{localStorage.setItem('tokoku-navorder',JSON.stringify(o))}catch(x){}renderNav();openNavOrder();break}
+    case 'nvreset':try{localStorage.removeItem('tokoku-navorder')}catch(x){}renderNav();openNavOrder();break;
     case 'tab':st.navMore=false;st.tab=el.dataset.tab;st.open=null;st.payOpen=null;try{location.hash=st.tab}catch(x){}closeCart();render();window.scrollTo(0,0);break;
     case 'add':case 'inc':addCart(id,1);break;
     case 'dec':addCart(id,-1);break;
@@ -4149,7 +4167,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='fb-
     await b.commit();toast('Impor selesai: '+n.toLocaleString('id-ID')+' data.')}catch(x){toast('Impor gagal: '+((x&&x.code)||'error'))}});
 
 /* ---------- Pembaruan aplikasi (OTA lewat Firebase / manual) ---------- */
-const APP_VERSION='1.0.103';
+const APP_VERSION='1.0.104';
 const verCmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0?1:-1}return 0};
 const verOf=t=>{const m=/const APP_VERSION='(\d+(?:\.\d+){0,3})'/.exec(t||'');return m?m[1]:''};
 const b64enc=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s)};
