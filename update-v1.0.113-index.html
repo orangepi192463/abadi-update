@@ -26,6 +26,7 @@
 [data-skin="soft"] table th{background:var(--surface2)}
 [data-skin="soft"] .tag{border-radius:999px}
 .ch-rooms{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.ch-dot{background:#e5342b;color:#fff;border-radius:999px;padding:0 6px;font-size:11px;margin-left:4px}
+.ch-wrap{position:relative}.ch-grip{position:absolute;bottom:0;width:26px;height:26px;cursor:ns-resize;touch-action:none;z-index:2;opacity:.55}.ch-grip.r{right:0;background:linear-gradient(135deg,transparent 55%,var(--muted,#888) 55%,var(--muted,#888) 62%,transparent 62%,transparent 72%,var(--muted,#888) 72%,var(--muted,#888) 79%,transparent 79%)}.ch-grip.l{left:0;background:linear-gradient(225deg,transparent 55%,var(--muted,#888) 55%,var(--muted,#888) 62%,transparent 62%,transparent 72%,var(--muted,#888) 72%,var(--muted,#888) 79%,transparent 79%)}.ch-grip:hover{opacity:1}
 .ch-msgs{height:min(54vh,520px);overflow:auto;display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:14px;background:var(--surface2)}
 .ch-sep{align-self:center;font-size:11px;color:var(--muted);margin:6px 0}
 .ch-m{max-width:min(80%,520px);align-self:flex-start;background:var(--surface);border-radius:14px 14px 14px 4px;padding:8px 11px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
@@ -965,6 +966,7 @@ const CHANGELOG=[
  {v:'1.0.112',d:'2 Jan 2027',n:[],f:['Aplikasi Windows/Mac: koneksi ke server otomatis beralih ke mode yang lebih tahan blokir jaringan/firewall kalau koneksi biasa gagal (mengatasi banner "Data belum bisa dijangkau" padahal internet lancar)']},
  {v:'1.0.111',d:'31 Des 2026',n:['Singkron dari artefak sekarang bisa membawa chat. Pesan chat hanya ditambahkan ke Windows, tidak ada pesan yang dihapus'],f:[]},
  {v:'1.0.100',d:'29 Des 2026',n:['Aplikasi Windows: tampilan bisa diperbesar/diperkecil seperti browser. Ctrl + (zoom in), Ctrl - (zoom out), Ctrl 0 (kembali normal), atau Ctrl + roda mouse. Ukuran zoom diingat.'],f:[]},
+ {v:'1.0.113',d:'2 Jan 2027',n:['Chat: tinggi kotak pesan bisa ditarik dari pojok kiri bawah atau kanan bawah (tarik ke bawah untuk memanjang). Tinggi yang dipilih diingat'],f:[]},
  {v:'1.0.110',d:'31 Des 2026',n:['Urutan menu sekarang sama di semua perangkat (artefak, Windows, Mac) dan semua cabang. Pemilik yang mengatur lewat tekan lama 3 detik pada menu; urutan yang sudah diatur di artefak otomatis dipakai di Windows dan Mac'],f:[]},
  {v:'1.0.109',d:'31 Des 2026',n:[],f:['Chat otomatis: pesan pesanan yang cabangnya sudah berubah (diedit) sekarang diperbarui sendiri saat chat dibuka']},
  {v:'1.0.108',d:'31 Des 2026',n:['Kalau pesanan diedit (cabang, barang, harga, dll), kiriman otomatisnya di chat Semua Cabang ikut diperbarui: teks, foto SP, dan nama cabang pengirim'],f:[]},
@@ -1461,6 +1463,12 @@ function chUnreadBy(rd){const o={};chRooms().forEach(rm=>{o[rm.id]=S.chat.filter
 function chUnread(){const u=chUnreadBy(chRead());return Object.values(u).reduce((a,b)=>a+b,0)}
 const CHK1='<svg width="16" height="11" viewBox="0 0 16 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 6l3.5 3.5L11.5 1.5"/></svg>',CHK2='<svg width="20" height="11" viewBox="0 0 20 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 6l3.5 3.5L11.5 1.5M8 8.5l1 1L15.5 1.5"/></svg>';
 function chTick(m,rcv){if(m._p)return'<i class="ch-tk" style="color:#94a3b8" title="Mengirim...">'+CHK1+'</i>';const rd=rcv.some(r=>r.room===m.room&&r.branch!==st.branch&&(r.upto||0)>=m.t);return rd?'<i class="ch-tk" style="color:#16a34a" title="Sudah dibaca">'+CHK2+'</i>':'<i class="ch-tk" style="color:#16a34a" title="Terkirim">'+CHK1+'</i>'}
+const chH=()=>{try{const v=parseInt(localStorage.getItem('tokoku-chh')||'',10);return v>=180&&v<=3000?v:0}catch(e){return 0}};
+(function(){let g=null,y0=0,h0=0;
+  document.addEventListener('pointerdown',e=>{const t=e.target.closest&&e.target.closest('[data-grip]');if(!t)return;const m=$('#ch-msgs');if(!m)return;g=m;y0=e.clientY;h0=m.offsetHeight;try{t.setPointerCapture(e.pointerId)}catch(x){}e.preventDefault()},true);
+  document.addEventListener('pointermove',e=>{if(!g)return;const h=Math.max(180,Math.min(3000,Math.round(h0+e.clientY-y0)));g.style.height=h+'px';e.preventDefault()},true);
+  const end=()=>{if(!g)return;const h=g.offsetHeight;g=null;try{localStorage.setItem('tokoku-chh',String(h))}catch(x){}};
+  document.addEventListener('pointerup',end,true);document.addEventListener('pointercancel',end,true)})();
 function chFit(t){if(!t)return;t.style.height='auto';t.style.height=Math.min(t.scrollHeight+2,150)+'px'}
 function chWho(){return st.owner?((getProfile().name||'').trim()||'Harpa'):((getProfile().name||'').trim()||roleName())}
 async function docJpeg(s){
@@ -1492,9 +1500,9 @@ function renderChat(){
   let h='<h2 style="margin:0 0 4px">Chat antar cabang</h2><p class="muted" style="font-size:13px;margin:0 0 10px">Anda masuk sebagai <b>'+esc(branchName(me))+'</b>. Pilih ruang obrolan di bawah.</p>';
   h+='<div class="ch-rooms">'+rooms.map(x=>'<button class="btn sm'+(x.id===room?' main':'')+'" data-act="croom" data-v="'+esc(x.id)+'">'+esc(x.name)+(un[x.id]&&x.id!==room?' <span class="ch-dot">'+un[x.id]+'</span>':'')+'</button>').join('')+'</div>';
   let lastD='';const rcv=S.chat.filter(x=>x.kind==='read');
-  h+='<div class="ch-msgs" id="ch-msgs">'+(msgs.length?msgs.map(m=>{const d=chDt(m.t),sep=d!==lastD?'<div class="ch-sep">'+esc(d)+'</div>':'';lastD=d;const mine=m.from===me;
+  h+='<div class="ch-wrap"><div class="ch-msgs" id="ch-msgs"'+(chH()?' style="height:'+chH()+'px"':'')+'>'+(msgs.length?msgs.map(m=>{const d=chDt(m.t),sep=d!==lastD?'<div class="ch-sep">'+esc(d)+'</div>':'';lastD=d;const mine=m.from===me;
     return sep+'<div class="ch-m'+(mine?' me':'')+'"><div class="ch-h">'+(m.adm?'<b class="ch-adm">ADMIN</b> '+esc('- '+(m.who||'Harpa')):esc((m.fromName||branchName(m.from))+' \u00b7 '+(m.who||'')))+' <span>'+chTm(m.t)+(mine?chTick(m,rcv):'')+'</span></div>'+(m.img&&/^data:image\/jpeg;base64,/.test(m.img)?'<img class="ch-img" src="'+m.img+'" alt="Foto SP" data-act="chimg" data-id="'+esc(m.id)+'">':'')+(m.text?'<div class="ch-t">'+esc(m.text)+'</div>':'')
-     +((m.tags||[]).length?'<div class="ch-tags">'+m.tags.map(g=>g.k==='o'?'<button class="ch-tag" data-act="oreceipt" data-id="'+esc(g.id)+'">\ud83d\udcc4 '+esc(g.l)+'</button>':g.k==='s'?'<button class="ch-tag" data-act="chsale" data-id="'+esc(g.id)+'">\ud83e\uddfe '+esc(g.l)+'</button>':'<button class="ch-tag" data-act="citem" data-id="'+esc(g.id)+'">\ud83d\udce6 '+esc(g.l)+'</button>').join('')+'</div>':'')+'</div>'}).join(''):'<p class="muted" style="text-align:center;margin-top:30px">Belum ada pesan. Mulai obrolan di bawah.</p>')+'</div>';
+     +((m.tags||[]).length?'<div class="ch-tags">'+m.tags.map(g=>g.k==='o'?'<button class="ch-tag" data-act="oreceipt" data-id="'+esc(g.id)+'">\ud83d\udcc4 '+esc(g.l)+'</button>':g.k==='s'?'<button class="ch-tag" data-act="chsale" data-id="'+esc(g.id)+'">\ud83e\uddfe '+esc(g.l)+'</button>':'<button class="ch-tag" data-act="citem" data-id="'+esc(g.id)+'">\ud83d\udce6 '+esc(g.l)+'</button>').join('')+'</div>':'')+'</div>'}).join(''):'<p class="muted" style="text-align:center;margin-top:30px">Belum ada pesan. Mulai obrolan di bawah.</p>')+'</div><div class="ch-grip l" data-grip title="Tarik untuk mengubah tinggi"></div><div class="ch-grip r" data-grip title="Tarik untuk mengubah tinggi"></div></div>';
   const tg=st.chTag||[];
   h+=(tg.length?'<div class="ch-tags" style="margin-top:8px">'+tg.map((g,i)=>'<button class="ch-tag" data-act="ctagdel" data-i="'+i+'">'+(g.k==='o'?'\ud83d\udcc4 ':'\ud83d\udce6 ')+esc(g.l)+' \u2715</button>').join('')+'</div>':'')
    +'<div class="ch-in"><button class="btn" data-act="ctagpick" title="Tag pesanan / barang">Tag</button><textarea class="field" id="ch-in" rows="1" placeholder="Tulis pesan..." autocomplete="off" maxlength="2000"></textarea><button class="btn main" data-act="csend">Kirim</button></div>';
@@ -4208,7 +4216,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='fb-
     await b.commit();toast('Impor selesai: '+n.toLocaleString('id-ID')+' data.')}catch(x){toast('Impor gagal: '+((x&&x.code)||'error'))}});
 
 /* ---------- Pembaruan aplikasi (OTA lewat Firebase / manual) ---------- */
-const APP_VERSION='1.0.112';
+const APP_VERSION='1.0.113';
 const verCmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0?1:-1}return 0};
 const verOf=t=>{const m=/const APP_VERSION='(\d+(?:\.\d+){0,3})'/.exec(t||'');return m?m[1]:''};
 const b64enc=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s)};
