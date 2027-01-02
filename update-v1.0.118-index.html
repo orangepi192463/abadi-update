@@ -207,6 +207,7 @@ h2.t{font-family:var(--f-display);font-size:20px;margin:0 0 12px}
 .h-t tfoot td{font-weight:700;background:var(--good-soft);border-top:2px solid var(--line)}
 .h-t .rn{text-align:right}
 .accts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0}
+.bk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px}.bk-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;min-width:0}.bk-img{aspect-ratio:300/190;background:linear-gradient(160deg,var(--bg),var(--surface));overflow:hidden}.bk-b{padding:14px 16px 16px;display:flex;flex-direction:column;gap:6px}.bk-b h3{margin:0;font-size:18px}.bk-b p{margin:0;font-size:13.5px}.bk-row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:6px}.bk-s{font-size:14px}.bk-chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.bk-chip{font-size:12px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:var(--bg)}.bk-chip.in{color:var(--ok,#1a7f4b)}.bk-chip.out{color:#c0392b}
 .acc{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:9px 11px;min-width:0}
 .acc small{display:block;color:var(--muted);font-size:12px}
 .acc b{font-size:15px}
@@ -879,7 +880,7 @@ function inPeriod(t){
 
 /* ---------- navigasi ---------- */
 const EMP_TABS=['home','kasir','barang','uang','akun','chat','sjc','ongkir','kalk'],RO_TABS=['home','kalk'];
-const RO_OK=['fbmenu','fblogout','chwa','chwaimg','chwashare','wacopy','waopen','chimg','chsale','nvmv','nvreset','wacap','wacopy','waopen','setskin','rmore','chlog','chcopy','sjc','bkstok','bksave','oimg','rstruk','hmimg','setmode','agimg','agview','agback','agtab','postruk','posave','poedit','poreset','tab','navmore','hm','hmnow','kt','kp','kspin','kreset','kview','brset','brmv','osort','osortset','brreset','hd','theme','settheme','closemodal','role','setrole','pinok'];
+const RO_OK=['fbmenu','fblogout','ubook','ubookback','ukmode','chwa','chwaimg','chwashare','wacopy','waopen','chimg','chsale','nvmv','nvreset','wacap','wacopy','waopen','setskin','rmore','chlog','chcopy','sjc','bkstok','bksave','oimg','rstruk','hmimg','setmode','agimg','agview','agback','agtab','postruk','posave','poedit','poreset','tab','navmore','hm','hmnow','kt','kp','kspin','kreset','kview','brset','brmv','osort','osortset','brreset','hd','theme','settheme','closemodal','role','setrole','pinok'];
 const ROLES=[['pemilik','Pemilik','Akses semua menu, termasuk hapus dan pengaturan.'],['owner','Owner','Hanya membaca menu Home (rekap). Tidak bisa mengubah data.'],['karyawan','Karyawan','Input Kasir dan Pesanan, stok masuk/keluar, serta kas kecil dan kas penjualan. Tidak bisa menghapus.']];
 const roleName=()=>(ROLES.find(r=>r[0]===st.role)||ROLES[2])[1];
 function setRole(r,save){if(!ROLES.some(x=>x[0]===r))r='karyawan';st.role=r;st.owner=r==='pemilik';st.ro=r==='owner';st.conf=null;st.kdelmode=false;st.saldoEdit=false;if(save){try{localStorage.setItem('tokoku-role',r)}catch(e){}}}
@@ -967,6 +968,7 @@ const CHANGELOG=[
  {v:'1.0.112',d:'2 Jan 2027',n:[],f:['Aplikasi Windows/Mac: koneksi ke server otomatis beralih ke mode yang lebih tahan blokir jaringan/firewall kalau koneksi biasa gagal (mengatasi banner "Data belum bisa dijangkau" padahal internet lancar)']},
  {v:'1.0.111',d:'31 Des 2026',n:['Singkron dari artefak sekarang bisa membawa chat. Pesan chat hanya ditambahkan ke Windows, tidak ada pesan yang dihapus'],f:[]},
  {v:'1.0.100',d:'29 Des 2026',n:['Aplikasi Windows: tampilan bisa diperbesar/diperkecil seperti browser. Ctrl + (zoom in), Ctrl - (zoom out), Ctrl 0 (kembali normal), atau Ctrl + roda mouse. Ukuran zoom diingat.'],f:[]},
+ {v:'1.0.118',d:'2 Jan 2027',n:['Keuangan: halaman awal "Pilih Buku Keuangan" berisi kartu Kas Kecil dan Kas Penjualan (pemilik juga kartu bank). Ketuk Buka Buku Kas untuk masuk, Pilih buku untuk kembali. Ada tautan Pakai tampilan lama kalau lebih suka yang dulu'],f:[]},
  {v:'1.0.117',d:'2 Jan 2027',n:[],f:['Laporan Penjualan: tombol Lihat struk pada transaksi dari pesanan (bukan kasir) tidak lagi "Struk tidak ditemukan", sekarang membuka SP pesanannya']},
  {v:'1.0.116',d:'2 Jan 2027',n:['Kredit konsumen: pembayaran kredit ada pilihan tanggal pembayaran (bisa diisi tanggal lampau)'],f:[]},
  {v:'1.0.115',d:'2 Jan 2027',n:['Aplikasi Windows: menu Akun untuk karyawan disederhanakan, hanya tombol Cek pembaruan. Tombol lain hanya untuk pemilik'],f:[]},
@@ -2407,6 +2409,31 @@ function applyKOrder(){
   const bx=$('#kf-sort');bx.hidden=!st.kfSort;$('#kfsortb').textContent=st.kfSort?'Selesai atur urutan':'Atur urutan kolom';
   bx.innerHTML=st.kfSort?'<p class="muted" style="font-size:13px;margin:8px 0">Tekan panah untuk menggeser kolom. Urutan tersimpan di perangkat ini.</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">'+cur.map(id=>'<span style="display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:10px;padding:4px 8px"><button type="button" class="btn sm" data-act="kfmove" data-id="'+id+'" data-d="-1" aria-label="Geser ke kiri">&#9664;</button><b style="margin:0 4px">'+K_FIELDS.find(x=>x[0]===id)[1]+'</b><button type="button" class="btn sm" data-act="kfmove" data-id="'+id+'" data-d="1" aria-label="Geser ke kanan">&#9654;</button></span>').join('')+'</div>':'';
 }
+const ukMode=()=>{try{return localStorage.getItem('tokoku-ukas')==='lama'?'lama':'buku'}catch(e){return 'buku'}};
+const BK_CLR={kecil:['#1d3a72','#2f5aa8'],kas:['#4a4bb8','#7a7be0'],bca:['#0b5ec4','#3b8be8'],bcam:['#0a7f86','#2fb3ba'],bri:['#12407e','#2f6ab8'],mandiri:['#c79a10','#e9c24a'],bni:['#d4631a','#f0975a'],jatim:['#1b7a4b','#45b37d'],bsi:['#0f8a78','#3cc1ad']};
+function bookSvg(id,name){const c=BK_CLR[id]||['#445','#779'],g='bkg-'+id,w=name.length>9?15:19,words=name.toUpperCase().split(' '),l1=words.length>2?words.slice(0,2).join(' '):words[0],l2=words.length>2?words.slice(2).join(' '):words.slice(1).join(' ');
+  let rings='';for(let i=0;i<9;i++)rings+='<rect x="58" y="'+(48+i*14)+'" width="22" height="6" rx="3" fill="#dfe3ea" stroke="#9aa3b5" stroke-width="1"/>';
+  return '<svg viewBox="0 0 300 220" role="img" aria-label="Buku '+esc(name)+'" style="width:100%;height:100%;display:block"><defs><linearGradient id="'+g+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+c[1]+'"/><stop offset="1" stop-color="'+c[0]+'"/></linearGradient></defs>'
+   +'<ellipse cx="150" cy="200" rx="95" ry="9" fill="#000" opacity=".12"/>'
+   +'<rect x="70" y="30" width="170" height="160" rx="10" fill="#f3efe2" transform="translate(7 7)"/>'
+   +'<rect x="70" y="30" width="170" height="160" rx="10" fill="url(#'+g+')"/>'
+   +'<rect x="74" y="34" width="162" height="152" rx="8" fill="none" stroke="#fff" stroke-opacity=".25"/>'
+   +rings+'<rect x="214" y="30" width="8" height="160" fill="#000" opacity=".22"/>'
+   +'<rect x="95" y="62" width="104" height="60" rx="6" fill="#fff" fill-opacity=".12"/>'
+   +'<text x="147" y="'+(l2?86:98)+'" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="800" font-size="'+w+'" fill="#fff">'+esc(l1)+'</text>'
+   +(l2?'<text x="147" y="108" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="800" font-size="'+w+'" fill="#fff">'+esc(l2)+'</text>':'')
+   +'<text x="147" y="146" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" fill="#fff" fill-opacity=".8">Buku '+esc(name)+'</text>'
+   +'<g transform="rotate(28 250 120)"><rect x="244" y="50" width="11" height="120" rx="5" fill="'+c[0]+'"/><polygon points="244,170 255,170 249.5,186" fill="#e8d7b8"/><rect x="244" y="50" width="11" height="14" rx="5" fill="#fff" fill-opacity=".35"/></g></svg>'}
+function bukuChooser(AC){
+  const today=ymd(Date.now()),meta={kecil:['Buku pengeluaran operasional harian','Operasional','out'],kas:['Buku pemasukan & penjualan cabang','Penjualan','in']};
+  const cards=uSortBy(AC,'accts',a=>a[0]).map(a=>{const id=a[0],m=meta[id]||['Buku rekening bank','Bank','in'],dir=m[2],
+    day=sum(B('cash').filter(c=>acctOf(c)===id&&ymd(c.t)===today&&c.cat!=='Penyesuaian saldo'&&!c.tf&&c.dir===dir),c=>c.amount),v=acctBal(id);
+    return '<div class="bk-card"><div class="bk-img">'+bookSvg(id,a[1])+'</div><div class="bk-b"><h3>'+esc(a[1])+'</h3><p class="muted">'+m[0]+'</p>'
+     +'<div class="bk-row"><div class="bk-s">Saldo: <b class="num'+(v<0?' neg-amt':'')+'">'+fmt(v)+'</b></div><button class="btn main" data-act="ubook" data-v="'+id+'">Buka Buku Kas &rarr;</button></div>'
+     +'<div class="bk-chips"><span class="bk-chip">'+m[1]+'</span><span class="bk-chip '+(dir==='in'?'in':'out')+'">'+(dir==='in'?'Masuk':'Keluar')+' hari ini: '+fmt(day)+'</span></div>'
+     +(st.uSort?'<div style="margin-top:8px">'+uArrows('accts',id)+'</div>':'')+'</div></div>'}).join('');
+  return '<div class="panel"><h2 class="t" style="margin:0">Pilih Buku Keuangan</h2><p class="muted" style="margin:4px 0 14px">Pilih buku kas untuk melihat, mencatat, dan mengelola transaksi cabang '+esc(allMode()?'semua cabang':branchName(st.branch))+'</p><div class="bk-grid">'+cards+'</div>'
+   +'<p style="margin:14px 0 0;text-align:center"><button class="link" data-act="ukmode" data-v="lama">Pakai tampilan lama</button></p></div>'}
 function renderUang(){
   applyKOrder();
   if(!st.owner)st.uSort=false;
@@ -2416,7 +2443,9 @@ function renderUang(){
   $('#utabs').hidden=true;
   $('#u-kasform').hidden=st.ut!=='kas';
   const AC=st.owner?ACCTS:ACCTS.filter(a=>a[0]==='kecil'||a[0]==='kas'),cashB=()=>B('cash').filter(c=>AC.some(a=>a[0]===acctOf(c)));
+  if(st.ut==='kas'&&ukMode()==='buku'&&(!st.ubook||!AC.some(a=>a[0]===st.ubook))){st.ubook=null;$('#u-kasform').hidden=true;$('#u-body').innerHTML=bukuChooser(AC);return}
   let h='';
+  if(st.ut==='kas'){h+=ukMode()==='buku'?'<div style="margin:0 0 10px"><button class="btn" data-act="ubookback">&larr; Pilih buku</button> <b style="margin-left:8px">Buku '+esc(acctName(st.ubook))+'</b></div>':'<div style="margin:0 0 6px;text-align:right"><button class="link" data-act="ukmode" data-v="buku">Tampilan buku</button></div>'}
   if(st.uSort)h+='<div class="panel" style="margin:0 0 12px"><b>Urutan menu</b><p class="muted" style="font-size:13px;margin:4px 0 8px">Tekan panah untuk menggeser. Urutan tersimpan di perangkat ini.</p><div style="display:flex;gap:8px;flex-wrap:wrap">'+uSortBy(U_TABS,'tabs',x=>x[0]).map(t=>'<span style="display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:10px;padding:4px 8px">'+uArrows('tabs',t[0]).replace(/<\/?span[^>]*>/g,'')+'<b style="margin:0 4px">'+t[1]+'</b></span>').join('')+'</div></div>';
   if(st.ut==='kas'){
     const inn=sum(cashB().filter(c=>c.dir==='in'),c=>c.amount),out=sum(cashB().filter(c=>c.dir==='out'),c=>c.amount);
@@ -3583,7 +3612,7 @@ document.addEventListener('click',async e=>{
       {const c=S.config.find(x=>x.id==='nav');if(c)c.order=o;else S.config.unshift({id:'nav',order:o,t:Date.now()})}try{localStorage.removeItem('tokoku-navorder')}catch(x){}
       renderNav();openNavOrder();await run(()=>put('config','nav',{order:o,t:Date.now()}),'Urutan menu gagal disimpan.');break}
     case 'nvreset':{if(!st.owner||st.ro)break;S.config=S.config.filter(x=>x.id!=='nav');try{localStorage.removeItem('tokoku-navorder')}catch(x){}renderNav();openNavOrder();await run(()=>del('config','nav'),'Gagal mengembalikan urutan.');break}
-    case 'tab':st.navMore=false;st.tab=el.dataset.tab;st.open=null;st.payOpen=null;try{location.hash=st.tab}catch(x){}closeCart();render();window.scrollTo(0,0);break;
+    case 'tab':st.navMore=false;if(el.dataset.tab==='uang'){st.ubook=null;st.kfilter='all'}st.tab=el.dataset.tab;st.open=null;st.payOpen=null;try{location.hash=st.tab}catch(x){}closeCart();render();window.scrollTo(0,0);break;
     case 'add':case 'inc':addCart(id,1);break;
     case 'dec':addCart(id,-1);break;
     case 'cat':st.cat=el.dataset.c;renderGrid();break;
@@ -4014,6 +4043,9 @@ document.addEventListener('click',async e=>{
     case 'kfmove':{const d=parseInt(el.dataset.d,10),cur=uSortBy(K_FIELDS,'kform',x=>x[0]).map(x=>x[0]),i=cur.indexOf(el.dataset.id),j=i+d;
       if(i<0||j<0||j>=cur.length)break;cur.splice(j,0,cur.splice(i,1)[0]);const o=uOrd();o.kform=cur;uOrdSave(o);applyKOrder();break}
     case 'usort':st.uSort=!st.uSort;renderUang();break;
+    case 'ubook':st.ubook=el.dataset.v;st.kfilter=el.dataset.v;st.kdelmode=false;st.saldoEdit=false;renderUang();window.scrollTo(0,0);break;
+    case 'ubookback':st.ubook=null;st.kfilter='all';st.kdelmode=false;st.saldoEdit=false;renderUang();break;
+    case 'ukmode':try{localStorage.setItem('tokoku-ukas',el.dataset.v==='lama'?'lama':'buku')}catch(x){}st.ubook=null;st.kfilter='all';renderUang();break;
     case 'umove':{const k=el.dataset.k,d=parseInt(el.dataset.d,10),all=k==='tabs'?U_TABS:ACCTS,cur=uSortBy(all,k,x=>x[0]).map(x=>x[0]),i=cur.indexOf(el.dataset.id),j=i+d;
       if(i<0||j<0||j>=cur.length)break;cur.splice(j,0,cur.splice(i,1)[0]);const o=uOrd();o[k]=cur;uOrdSave(o);renderUang();break}
     case 'pfok':case 'pftolak':{const ok=await run(async()=>{await patch('profiles',id,{status:a==='pfok'?'aktif':'ditolak'})},'Status akun gagal diubah.');if(ok){toast(a==='pfok'?'Akun karyawan diterima':'Akun karyawan ditolak');if(st.tab==='akun')renderAkun();else openBranches()}break}
@@ -4232,7 +4264,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='fb-
     await b.commit();toast('Impor selesai: '+n.toLocaleString('id-ID')+' data.')}catch(x){toast('Impor gagal: '+((x&&x.code)||'error'))}});
 
 /* ---------- Pembaruan aplikasi (OTA lewat Firebase / manual) ---------- */
-const APP_VERSION='1.0.117';
+const APP_VERSION='1.0.118';
 const verCmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0?1:-1}return 0};
 const verOf=t=>{const m=/const APP_VERSION='(\d+(?:\.\d+){0,3})'/.exec(t||'');return m?m[1]:''};
 const b64enc=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s)};
