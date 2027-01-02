@@ -964,10 +964,11 @@ const myGudang=()=>{const m=S.profiles.find(x=>x.id===myPid());return m&&m.gudan
 const empBranch=()=>{if(st.role!=='karyawan')return '';const g=myGudang();return g&&S.branches.some(b=>b.id===g)||g===DEF&&!S.branches.length?g:''};
 function getProfile(){let v={};try{v=JSON.parse(localStorage.getItem(st.owner?'tokoku-profile-pemilik':'tokoku-profile')||'{}')||{}}catch(e){v={}}return v}
 const CHANGELOG=[
- {v:'1.0.115',d:'2 Jan 2027',n:['Aplikasi Windows: menu Akun untuk karyawan disederhanakan, hanya tombol Cek pembaruan. Tombol lain hanya untuk pemilik'],f:[]},
  {v:'1.0.112',d:'2 Jan 2027',n:[],f:['Aplikasi Windows/Mac: koneksi ke server otomatis beralih ke mode yang lebih tahan blokir jaringan/firewall kalau koneksi biasa gagal (mengatasi banner "Data belum bisa dijangkau" padahal internet lancar)']},
  {v:'1.0.111',d:'31 Des 2026',n:['Singkron dari artefak sekarang bisa membawa chat. Pesan chat hanya ditambahkan ke Windows, tidak ada pesan yang dihapus'],f:[]},
  {v:'1.0.100',d:'29 Des 2026',n:['Aplikasi Windows: tampilan bisa diperbesar/diperkecil seperti browser. Ctrl + (zoom in), Ctrl - (zoom out), Ctrl 0 (kembali normal), atau Ctrl + roda mouse. Ukuran zoom diingat.'],f:[]},
+ {v:'1.0.116',d:'2 Jan 2027',n:['Kredit konsumen: pembayaran kredit ada pilihan tanggal pembayaran (bisa diisi tanggal lampau)'],f:[]},
+ {v:'1.0.115',d:'2 Jan 2027',n:['Aplikasi Windows: menu Akun untuk karyawan disederhanakan, hanya tombol Cek pembaruan. Tombol lain hanya untuk pemilik'],f:[]},
  {v:'1.0.114',d:'2 Jan 2027',n:['Chat: tiap pesan ada tombol WhatsApp untuk dibagikan ke WhatsApp (salin gambar SP, salin teks, buka WhatsApp, atau menu Bagikan kalau tersedia)'],f:[]},
  {v:'1.0.113',d:'2 Jan 2027',n:['Chat: tinggi kotak pesan bisa ditarik dari pojok kiri bawah atau kanan bawah (tarik ke bawah untuk memanjang). Tinggi yang dipilih diingat'],f:[]},
  {v:'1.0.110',d:'31 Des 2026',n:['Urutan menu sekarang sama di semua perangkat (artefak, Windows, Mac) dan semua cabang. Pemilik yang mengatur lewat tekan lama 3 detik pada menu; urutan yang sudah diatur di artefak otomatis dipakai di Windows dan Mac'],f:[]},
@@ -4027,9 +4028,10 @@ document.addEventListener('click',async e=>{
     case 'settheme':try{localStorage.setItem('tokoku-accent',el.dataset.v)}catch(e){}applyAccent(el.dataset.v);openTheme();break;
     case 'branches':openBranches();break;
     case 'kkpay':{const d=S.sales.find(x=>x.id===id);if(!d)break;const o=outstanding('sales',d);st.kkp=id;
-      modal('<div class="receipt" role="dialog" aria-label="Bayar kredit konsumen" style="font-family:var(--f-body)"><h3>Pembayaran kredit</h3><div class="c">'+esc(d.custName||'Tanpa nama')+' · '+docNo('PJ',d)+'<br>Sisa '+fmt(o)+'</div><hr><label class="lbl" for="kk-amt" style="display:block;margin-bottom:4px">Jumlah dibayar</label><input class="inp" id="kk-amt" type="number" min="1" max="'+o+'" step="1" value="'+o+'" inputmode="numeric" style="width:100%"><label class="lbl" for="kk-m" style="display:block;margin:10px 0 4px">Metode</label><select class="inp" id="kk-m" style="width:100%"><option>Tunai</option><option>Transfer</option></select><div id="kk-b-r" hidden><label class="lbl" for="kk-b" style="display:block;margin:10px 0 4px">Transfer ke bank</label><select class="inp" id="kk-b" style="width:100%">'+bankOpts()+'</select></div><div class="acts"><button class="btn" data-act="closemodal">Batal</button><button class="btn main" data-act="kkpaysave">Simpan pembayaran</button></div></div>');break}
+      modal('<div class="receipt" role="dialog" aria-label="Bayar kredit konsumen" style="font-family:var(--f-body)"><h3>Pembayaran kredit</h3><div class="c">'+esc(d.custName||'Tanpa nama')+' · '+docNo('PJ',d)+'<br>Sisa '+fmt(o)+'</div><hr><label class="lbl" for="kk-amt" style="display:block;margin-bottom:4px">Jumlah dibayar</label><input class="inp" id="kk-amt" type="number" min="1" max="'+o+'" step="1" value="'+o+'" inputmode="numeric" style="width:100%"><label class="lbl" for="kk-d" style="display:block;margin:10px 0 4px">Tanggal pembayaran</label><input class="inp" id="kk-d" type="date" value="'+(()=>{const n=new Date();return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0')})()+'" style="width:100%"><label class="lbl" for="kk-m" style="display:block;margin:10px 0 4px">Metode</label><select class="inp" id="kk-m" style="width:100%"><option>Tunai</option><option>Transfer</option></select><div id="kk-b-r" hidden><label class="lbl" for="kk-b" style="display:block;margin:10px 0 4px">Transfer ke bank</label><select class="inp" id="kk-b" style="width:100%">'+bankOpts()+'</select></div><div class="acts"><button class="btn" data-act="closemodal">Batal</button><button class="btn main" data-act="kkpaysave">Simpan pembayaran</button></div></div>');break}
     case 'kkpaysave':{const d=S.sales.find(x=>x.id===st.kkp);if(!d)break;const o=outstanding('sales',d),amt=Math.min(num($('#kk-amt').value),o);if(amt<=0){toast('Isi jumlah pembayaran.');break}
-      const now=Date.now(),method=$('#kk-m').value,bank=method==='Transfer'?($('#kk-b').value||'bca'):'';
+      let now=Date.now();const kd=($('#kk-d')||{}).value;if(kd){const p=kd.split('-').map(Number),n0=new Date();const x=new Date(p[0],p[1]-1,p[2],n0.getHours(),n0.getMinutes(),n0.getSeconds());if(!isNaN(x)){if(x.getTime()>now+86400000){toast('Tanggal pembayaran tidak boleh lewat dari hari ini.');break}now=x.getTime()}}
+      const method=$('#kk-m').value,bank=method==='Transfer'?($('#kk-b').value||'bca'):'';
       const ok=await run(async()=>{await put('payments',uid(),Object.assign({t:now,kind:'piutang',ref:d.id,partnerId:d.custId||'',partnerName:d.custName||'',amount:amt,method},bank?{bank}:{}));await cashEntry(now,'in',amt,'Pelunasan piutang',docNo('PJ',d)+(bank?' · '+acctName(bank):''),d.id,bOf(d),bank||'kas')},'Gagal mencatat pembayaran.');
       if(ok){closeModal();toast('Pembayaran dicatat')}break}
     case 'ktab':if(el.dataset.v==='kredit'&&!canAg())break;st.ktab=el.dataset.v;closeCart();render();break;
@@ -4229,7 +4231,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='fb-
     await b.commit();toast('Impor selesai: '+n.toLocaleString('id-ID')+' data.')}catch(x){toast('Impor gagal: '+((x&&x.code)||'error'))}});
 
 /* ---------- Pembaruan aplikasi (OTA lewat Firebase / manual) ---------- */
-const APP_VERSION='1.0.115';
+const APP_VERSION='1.0.116';
 const verCmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0?1:-1}return 0};
 const verOf=t=>{const m=/const APP_VERSION='(\d+(?:\.\d+){0,3})'/.exec(t||'');return m?m[1]:''};
 const b64enc=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s)};
