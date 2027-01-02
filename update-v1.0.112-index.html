@@ -962,6 +962,7 @@ const myGudang=()=>{const m=S.profiles.find(x=>x.id===myPid());return m&&m.gudan
 const empBranch=()=>{if(st.role!=='karyawan')return '';const g=myGudang();return g&&S.branches.some(b=>b.id===g)||g===DEF&&!S.branches.length?g:''};
 function getProfile(){let v={};try{v=JSON.parse(localStorage.getItem(st.owner?'tokoku-profile-pemilik':'tokoku-profile')||'{}')||{}}catch(e){v={}}return v}
 const CHANGELOG=[
+ {v:'1.0.112',d:'2 Jan 2027',n:[],f:['Aplikasi Windows/Mac: koneksi ke server otomatis beralih ke mode yang lebih tahan blokir jaringan/firewall kalau koneksi biasa gagal (mengatasi banner "Data belum bisa dijangkau" padahal internet lancar)']},
  {v:'1.0.111',d:'31 Des 2026',n:['Singkron dari artefak sekarang bisa membawa chat. Pesan chat hanya ditambahkan ke Windows, tidak ada pesan yang dihapus'],f:[]},
  {v:'1.0.100',d:'29 Des 2026',n:['Aplikasi Windows: tampilan bisa diperbesar/diperkecil seperti browser. Ctrl + (zoom in), Ctrl - (zoom out), Ctrl 0 (kembali normal), atau Ctrl + roda mouse. Ukuran zoom diingat.'],f:[]},
  {v:'1.0.110',d:'31 Des 2026',n:['Urutan menu sekarang sama di semua perangkat (artefak, Windows, Mac) dan semua cabang. Pemilik yang mengatur lewat tekan lama 3 detik pada menu; urutan yang sudah diatur di artefak otomatis dipakai di Windows dan Mac'],f:[]},
@@ -4207,7 +4208,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='fb-
     await b.commit();toast('Impor selesai: '+n.toLocaleString('id-ID')+' data.')}catch(x){toast('Impor gagal: '+((x&&x.code)||'error'))}});
 
 /* ---------- Pembaruan aplikasi (OTA lewat Firebase / manual) ---------- */
-const APP_VERSION='1.0.111';
+const APP_VERSION='1.0.112';
 const verCmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0?1:-1}return 0};
 const verOf=t=>{const m=/const APP_VERSION='(\d+(?:\.\d+){0,3})'/.exec(t||'');return m?m[1]:''};
 const b64enc=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s)};
@@ -4298,7 +4299,7 @@ window.addEventListener('wheel',function(e){if(!e.ctrlKey)return;e.preventDefaul
 async function bootBackend(){
   if(!fbReady()){fbSetup();return new Promise(()=>{})}
   firebase.initializeApp(FBC);fbAuth=firebase.auth();fbFs=firebase.firestore();
-  try{fbFs.settings({ignoreUndefinedProperties:true,cacheSizeBytes:firebase.firestore.CACHE_SIZE_UNLIMITED})}catch(x){}
+  try{fbFs.settings({experimentalAutoDetectLongPolling:true,ignoreUndefinedProperties:true,cacheSizeBytes:firebase.firestore.CACHE_SIZE_UNLIMITED})}catch(x){}
   try{await fbFs.enablePersistence({synchronizeTabs:true})}catch(x){}
   const u0=await new Promise(r=>{const off=fbAuth.onAuthStateChanged(x=>{off();r(x)})});
   fbUser=u0||await fbAskLogin();fbHide();
