@@ -967,6 +967,7 @@ const CHANGELOG=[
  {v:'1.0.112',d:'2 Jan 2027',n:[],f:['Aplikasi Windows/Mac: koneksi ke server otomatis beralih ke mode yang lebih tahan blokir jaringan/firewall kalau koneksi biasa gagal (mengatasi banner "Data belum bisa dijangkau" padahal internet lancar)']},
  {v:'1.0.111',d:'31 Des 2026',n:['Singkron dari artefak sekarang bisa membawa chat. Pesan chat hanya ditambahkan ke Windows, tidak ada pesan yang dihapus'],f:[]},
  {v:'1.0.100',d:'29 Des 2026',n:['Aplikasi Windows: tampilan bisa diperbesar/diperkecil seperti browser. Ctrl + (zoom in), Ctrl - (zoom out), Ctrl 0 (kembali normal), atau Ctrl + roda mouse. Ukuran zoom diingat.'],f:[]},
+ {v:'1.0.117',d:'2 Jan 2027',n:[],f:['Laporan Penjualan: tombol Lihat struk pada transaksi dari pesanan (bukan kasir) tidak lagi "Struk tidak ditemukan", sekarang membuka SP pesanannya']},
  {v:'1.0.116',d:'2 Jan 2027',n:['Kredit konsumen: pembayaran kredit ada pilihan tanggal pembayaran (bisa diisi tanggal lampau)'],f:[]},
  {v:'1.0.115',d:'2 Jan 2027',n:['Aplikasi Windows: menu Akun untuk karyawan disederhanakan, hanya tombol Cek pembaruan. Tombol lain hanya untuk pemilik'],f:[]},
  {v:'1.0.114',d:'2 Jan 2027',n:['Chat: tiap pesan ada tombol WhatsApp untuk dibagikan ke WhatsApp (salin gambar SP, salin teks, buka WhatsApp, atau menu Bagikan kalau tersedia)'],f:[]},
@@ -3660,7 +3661,7 @@ document.addEventListener('click',async e=>{
     case 'chwaimg':{const m=S.chat.find(z=>z.id===st.chWa);if(!m||!m.img)break;try{const im=new Image();await new Promise((ok,no)=>{im.onload=ok;im.onerror=no;im.src=m.img});const c=document.createElement('canvas');c.width=im.width;c.height=im.height;c.getContext('2d').drawImage(im,0,0);const bl=await new Promise(r=>c.toBlob(r,'image/png'));await navigator.clipboard.write([new ClipboardItem({'image/png':bl})]);toast('Gambar disalin. Tempel (Ctrl+V) di WhatsApp.')}catch(x){try{if(dl){const bl=await (await fetch(m.img)).blob();await dl.save({filename:'SP.jpg',data:bl});toast('Gambar diunduh. Kirim lewat WhatsApp.')}else toast('Gambar tidak bisa disalin di perangkat ini.')}catch(y){toast('Gambar tidak bisa disalin di perangkat ini.')}}break}
     case 'chwashare':{const m=S.chat.find(z=>z.id===st.chWa),t=$('#wa-t');if(!m)break;try{const d={text:t?t.value:(m.text||'')};if(m.img&&/^data:image\/jpeg;base64,/.test(m.img)){const bl=await (await fetch(m.img)).blob();const f=new File([bl],'SP.jpg',{type:'image/jpeg'});if(navigator.canShare({files:[f]}))d.files=[f]}await navigator.share(d)}catch(x){if(!x||x.name!=='AbortError')toast('Tidak bisa membuka menu bagikan.')}break}
     case 'chsale':{const x=S.sales.find(z=>z.id===id);if(x&&x.items)showDocs(Object.assign({},x));else toast('Transaksi tidak ditemukan.');break}
-    case 'rstruk':{const x=S.sales.find(z=>z.id===el.dataset.id);if(x&&x.items)showReceipt(Object.assign({},x));else toast('Struk tidak ditemukan.');break}
+    case 'rstruk':{const rid=el.dataset.id,ro=/^ord-/.test(rid||'')?S.orders.find(z=>z.id===rid.slice(4)):null;if(ro){showDocs(Object.assign({},ro,{id:ro.id}));break}const x=S.sales.find(z=>z.id===rid);if(x&&x.items)showReceipt(Object.assign({},x));else toast('Struk tidak ditemukan.');break}
     case 'dsave':saveDocImage();break;
     case 'copy':{if(!st.receipt)break;try{await navigator.clipboard.writeText(receiptText(st.receipt));toast('Struk disalin')}catch(x){toast('Salin tidak didukung di sini.')}break}
     case 'expand':st.open=st.open===id?null:id;render();break;
@@ -4231,7 +4232,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='fb-
     await b.commit();toast('Impor selesai: '+n.toLocaleString('id-ID')+' data.')}catch(x){toast('Impor gagal: '+((x&&x.code)||'error'))}});
 
 /* ---------- Pembaruan aplikasi (OTA lewat Firebase / manual) ---------- */
-const APP_VERSION='1.0.116';
+const APP_VERSION='1.0.117';
 const verCmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0?1:-1}return 0};
 const verOf=t=>{const m=/const APP_VERSION='(\d+(?:\.\d+){0,3})'/.exec(t||'');return m?m[1]:''};
 const b64enc=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s)};
